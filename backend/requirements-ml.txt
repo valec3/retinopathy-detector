@@ -1,0 +1,10 @@
+# Dependencias de Machine Learning para activar en el Paso 3 (data/ -> backend/)
+# Instalar cuando el modelo PyTorch esté entrenado:
+#   pip install -r requirements-ml.txt
+
+torch>=2.4.0
+torchvision>=0.19.0
+timm>=1.0.0
+numpy>=1.26.0
+opencv-python-headless>=4.10.0
+onnxruntime>=1.19.0
