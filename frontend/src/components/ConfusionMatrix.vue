@@ -30,16 +30,16 @@ function cellStyle(rowIdx, colIdx) {
   const ratio = cellRatio(rowIdx, colIdx)
   const isDiagonal = rowIdx === colIdx
   if (isDiagonal) {
-    const alpha = 0.14 + ratio * 0.78
+    const alpha = 0.14 + ratio * 0.82
     return {
-      backgroundColor: `rgba(15, 107, 107, ${alpha.toFixed(2)})`,
-      color: ratio > 0.55 ? '#ffffff' : '#112026',
+      backgroundColor: `rgba(26, 115, 232, ${alpha.toFixed(2)})`,
+      color: ratio > 0.52 ? '#ffffff' : '#202124',
     }
   }
-  const alpha = Math.min(ratio * 0.9, 0.55)
+  const alpha = Math.min(ratio * 0.95, 0.5)
   return {
-    backgroundColor: ratio > 0 ? `rgba(194, 123, 43, ${alpha.toFixed(2)})` : '#f8faf8',
-    color: ratio > 0.4 ? '#ffffff' : '#112026',
+    backgroundColor: ratio > 0 ? `rgba(249, 171, 0, ${alpha.toFixed(2)})` : '#f8f9fa',
+    color: '#202124',
   }
 }
 
@@ -158,7 +158,7 @@ function displayValue(rowIdx, colIdx) {
   display: inline-flex;
   background: var(--surface-subtle);
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   padding: 2px;
   gap: 2px;
 }
@@ -166,19 +166,19 @@ function displayValue(rowIdx, colIdx) {
 .seg-btn {
   border: none;
   background: transparent;
-  color: var(--ink-secondary);
+  color: var(--ink-muted);
   font-size: 12px;
   font-weight: 500;
-  padding: 5px 10px;
-  border-radius: 6px;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
   cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .seg-btn.active {
-  background: var(--surface);
-  color: var(--ink);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
   font-weight: 600;
-  box-shadow: var(--shadow-sm);
 }
 
 .matrix-wrap {

@@ -179,9 +179,9 @@ function toPercent(value) {
   justify-content: space-between;
   gap: 16px;
   padding: 16px 18px;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   background: var(--accent-soft);
-  border: 1px solid #cfe3e1;
+  border: 1px solid var(--accent-border);
 }
 
 .meta-label {
@@ -201,8 +201,8 @@ function toPercent(value) {
 .top-label {
   margin: 0;
   font-size: 18px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-weight: 600;
+  letter-spacing: -0.015em;
   color: var(--ink);
 }
 
@@ -253,14 +253,14 @@ function toPercent(value) {
   width: 100%;
   height: 8px;
   border-radius: 999px;
-  background: #ebefec;
+  background: var(--surface-muted);
   overflow: hidden;
 }
 
 .prob-fill {
   height: 100%;
   border-radius: 999px;
-  background: #9fb0ad;
+  background: #9aa0a6;
   transition: width 0.35s ease;
 }
 

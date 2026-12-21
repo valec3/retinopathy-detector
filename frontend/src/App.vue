@@ -313,7 +313,7 @@ onBeforeUnmount(revokePreview)
 }
 
 .section-demo {
-  background: #edf0ed;
+  background: var(--surface-subtle);
   border-bottom: 1px solid var(--border);
 }
 

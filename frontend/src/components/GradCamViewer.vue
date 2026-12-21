@@ -130,7 +130,7 @@ const formattedGradcam = computed(() => {
   display: inline-flex;
   background: var(--surface-subtle);
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   padding: 2px;
   gap: 2px;
 }
@@ -138,11 +138,11 @@ const formattedGradcam = computed(() => {
 .seg-btn {
   border: none;
   background: transparent;
-  color: var(--ink-secondary);
+  color: var(--ink-muted);
   font-size: 12px;
   font-weight: 500;
-  padding: 5px 10px;
-  border-radius: 6px;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
@@ -152,10 +152,9 @@ const formattedGradcam = computed(() => {
 }
 
 .seg-btn.active {
-  background: var(--surface);
-  color: var(--ink);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
   font-weight: 600;
-  box-shadow: var(--shadow-sm);
 }
 
 .frame {

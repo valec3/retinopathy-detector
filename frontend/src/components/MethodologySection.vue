@@ -42,7 +42,7 @@ import { methodologySteps, experimentConfig } from '../data/projectData.js'
 
 <style scoped>
 .section-tinted {
-  background: #edf0ed;
+  background: var(--surface-subtle);
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
 }

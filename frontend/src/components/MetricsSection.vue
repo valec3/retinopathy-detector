@@ -145,7 +145,7 @@ const totalSupport = computed(() =>
 
 .kpi-card.is-emphasis {
   background: var(--accent-soft);
-  border-color: #cfe3e1;
+  border-color: var(--accent-border);
 }
 
 .kpi-label {
@@ -248,9 +248,9 @@ const totalSupport = computed(() =>
 .support-bar {
   width: 100%;
   max-width: 160px;
-  height: 5px;
+  height: 6px;
   border-radius: 99px;
-  background: #ebefec;
+  background: var(--surface-muted);
   overflow: hidden;
 }
 

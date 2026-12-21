@@ -288,9 +288,9 @@ function openPicker() {
   position: absolute;
   left: 0;
   right: 0;
-  height: 2px;
-  background: #4fd1c5;
-  box-shadow: 0 0 18px 2px rgba(79, 209, 197, 0.65);
+  height: 2.5px;
+  background: #4285f4;
+  box-shadow: 0 0 18px 2px rgba(66, 133, 244, 0.7);
   animation: scan-move 1.5s ease-in-out infinite alternate;
 }
 

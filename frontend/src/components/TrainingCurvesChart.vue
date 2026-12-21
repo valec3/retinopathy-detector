@@ -134,8 +134,8 @@ const activePoint = computed(() => {
         />
 
         <!-- Curvas -->
-        <path :d="trainPath" fill="none" stroke="#0f6b6b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
-        <path :d="valPath" fill="none" stroke="#c27b2b" stroke-width="2.4" stroke-dasharray="5 4" stroke-linecap="round" stroke-linejoin="round" />
+        <path :d="trainPath" fill="none" stroke="#1a73e8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+        <path :d="valPath" fill="none" stroke="#ea4335" stroke-width="2.5" stroke-dasharray="5 4" stroke-linecap="round" stroke-linejoin="round" />
 
         <!-- Puntos interactivos -->
         <g v-for="(d, i) in data" :key="`pt-${d.epoch}`">
@@ -143,13 +143,13 @@ const activePoint = computed(() => {
             :cx="xPos(i)"
             :cy="yPos(d[seriesKeys.train])"
             :r="hoveredIndex === i ? 5 : 2.8"
-            fill="#0f6b6b"
+            fill="#1a73e8"
           />
           <circle
             :cx="xPos(i)"
             :cy="yPos(d[seriesKeys.val])"
             :r="hoveredIndex === i ? 5 : 2.8"
-            fill="#c27b2b"
+            fill="#ea4335"
           />
           <rect
             :x="xPos(i) - plotW / (data.length * 2)"
@@ -166,11 +166,11 @@ const activePoint = computed(() => {
     <div class="chart-footer">
       <div class="legend">
         <span class="legend-item">
-          <span class="swatch" style="background: #0f6b6b"></span>
+          <span class="swatch" style="background: #1a73e8"></span>
           Entrenamiento
         </span>
         <span class="legend-item">
-          <span class="swatch is-dashed" style="border-color: #c27b2b"></span>
+          <span class="swatch is-dashed" style="border-color: #ea4335"></span>
           Validación
         </span>
       </div>
@@ -214,7 +214,7 @@ const activePoint = computed(() => {
   display: inline-flex;
   background: var(--surface-subtle);
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   padding: 2px;
   gap: 2px;
 }
@@ -222,19 +222,19 @@ const activePoint = computed(() => {
 .seg-btn {
   border: none;
   background: transparent;
-  color: var(--ink-secondary);
+  color: var(--ink-muted);
   font-size: 12px;
   font-weight: 500;
-  padding: 5px 10px;
-  border-radius: 6px;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
   cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .seg-btn.active {
-  background: var(--surface);
-  color: var(--ink);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
   font-weight: 600;
-  box-shadow: var(--shadow-sm);
 }
 
 .svg-wrap {

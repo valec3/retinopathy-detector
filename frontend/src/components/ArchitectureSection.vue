@@ -35,7 +35,7 @@ import { architectureLayers } from '../data/projectData.js'
 
 <style scoped>
 .section-tinted {
-  background: #edf0ed;
+  background: var(--surface-subtle);
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
 }
@@ -51,7 +51,7 @@ import { architectureLayers } from '../data/projectData.js'
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   padding: 22px;
-  box-shadow: var(--shadow-sm);
+  box-shadow: none;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -75,8 +75,8 @@ import { architectureLayers } from '../data/projectData.js'
 .arch-status {
   font-size: 11.5px;
   font-weight: 600;
-  padding: 3px 9px;
-  border-radius: 999px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
   background: var(--surface-subtle);
   border: 1px solid var(--border);
   color: var(--ink-secondary);
@@ -84,7 +84,7 @@ import { architectureLayers } from '../data/projectData.js'
 
 .arch-status.is-done {
   background: var(--success-soft);
-  border-color: #bfe0cf;
+  border-color: var(--success-border);
   color: var(--success);
 }
 
