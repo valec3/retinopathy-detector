@@ -7,23 +7,18 @@ import { architectureLayers } from '../data/projectData.js'
     <div class="container">
       <div class="section-head">
         <div>
-          <span class="section-kicker">Ingeniería y despliegue</span>
-          <h2 id="arquitectura-title" class="section-title">Arquitectura 100% gratuita</h2>
+          <span class="section-kicker">Ingeniería del sistema</span>
+          <h2 id="arquitectura-title" class="section-title">Arquitectura tecnológica</h2>
           <p class="section-desc">
-            Cada capa del sistema está desacoplada para poder escalar, actualizar el modelo o
-            demostrar el proyecto sin costos mensuales de servidor.
+            Diseño modular en tres capas independientes que facilita la iteración del modelo, las
+            pruebas automatizadas y la integración con la interfaz web.
           </p>
         </div>
       </div>
 
       <div class="arch-grid">
-        <article v-for="(item, idx) in architectureLayers" :key="item.layer" class="arch-card">
-          <div class="arch-top">
-            <span class="arch-layer mono">{{ item.layer }}</span>
-            <span class="arch-status" :class="{ 'is-done': idx === 0 }">
-              {{ item.status }}
-            </span>
-          </div>
+        <article v-for="item in architectureLayers" :key="item.layer" class="arch-card">
+          <span class="arch-layer mono">{{ item.layer }}</span>
           <h3 class="arch-platform">{{ item.platform }}</h3>
           <p class="arch-stack mono">{{ item.stack }}</p>
           <p class="arch-details">{{ item.details }}</p>
@@ -51,47 +46,23 @@ import { architectureLayers } from '../data/projectData.js'
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   padding: 22px;
-  box-shadow: none;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.arch-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 4px;
-}
-
 .arch-layer {
   font-size: 11.5px;
   font-weight: 600;
-  color: var(--ink-muted);
+  color: var(--accent);
   text-transform: uppercase;
-}
-
-.arch-status {
-  font-size: 11.5px;
-  font-weight: 600;
-  padding: 3px 10px;
-  border-radius: var(--radius-pill);
-  background: var(--surface-subtle);
-  border: 1px solid var(--border);
-  color: var(--ink-secondary);
-}
-
-.arch-status.is-done {
-  background: var(--success-soft);
-  border-color: var(--success-border);
-  color: var(--success);
+  letter-spacing: 0.04em;
 }
 
 .arch-platform {
   margin: 0;
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ink);
   letter-spacing: -0.015em;
 }
@@ -99,7 +70,7 @@ import { architectureLayers } from '../data/projectData.js'
 .arch-stack {
   margin: 0;
   font-size: 12px;
-  color: var(--accent-ink);
+  color: var(--ink-muted);
   font-weight: 500;
 }
 

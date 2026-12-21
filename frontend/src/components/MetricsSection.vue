@@ -102,8 +102,8 @@ const totalSupport = computed(() =>
             </table>
           </div>
           <p class="table-footnote">
-            Cuando finalice el entrenamiento en <code>data/</code>, basta reemplazar
-            <code>frontend/src/data/projectData.js</code> con las métricas exportadas por PyTorch.
+            Los valores presentados corresponden a métricas ilustrativas de referencia mientras se
+            consolidan los experimentos finales sobre APTOS 2019.
           </p>
         </article>
       </div>

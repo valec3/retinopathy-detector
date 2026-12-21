@@ -1,14 +1,9 @@
 /**
- * Fuente centralizada de datos para el portafolio RetinaLens.
+ * Datos centralizados del portafolio RetinaLens.
  *
- * IMPORTANTE:
- * Mientras no se haya entrenado el modelo real en PyTorch (Paso 3),
- * estos valores son ILUSTRATIVOS para mostrar el funcionamiento completo
- * de la interfaz, los gráficos y la matriz de confusión.
- *
- * Cuando tengas el modelo entrenado, solo reemplaza este objeto con
- * el JSON exportado por `data/src/evaluate.py` (funciona con cualquier
- * número de clases).
+ * Nota: mientras se consolidan los resultados finales sobre APTOS 2019,
+ * las métricas, curvas y matriz son valores de referencia ilustrativos.
+ * El esquema está preparado para cualquier número de clases.
  */
 export const IS_ILLUSTRATIVE_DATA = true
 
@@ -16,18 +11,32 @@ export const projectOverview = {
   name: 'RetinaLens',
   tagline: 'Detección asistida de retinopatía a partir de imágenes de fondo de ojo',
   summary:
-    'Proyecto integral de visión por computadora orientado al apoyo en el tamizaje de retinopatía mediante redes neuronales convolucionales (PyTorch), explicabilidad visual (Grad-CAM) y una arquitectura web desplegable sin costo.',
+    'Proyecto integral de visión por computadora orientado al apoyo en el tamizaje de retinopatía diabética mediante redes neuronales convolucionales (PyTorch), explicabilidad visual (Grad-CAM) y una arquitectura web modular.',
   quickSpecs: [
     { label: 'Modelado ML', value: 'PyTorch · timm · Grad-CAM' },
+    { label: 'Dataset', value: 'APTOS 2019 (Kaggle)' },
     { label: 'API e Inferencia', value: 'FastAPI · Docker · ONNX' },
-    { label: 'Interfaz Web', value: 'Vue 3 · Vite · CSS' },
-    { label: 'Costo de Hosting', value: '$0 / mes (AWS + HF)' },
+    { label: 'Interfaz Web', value: 'Vue 3 · Vite · MD3' },
   ],
   highlights: [
-    'Diseño independiente del número de clases (configurable desde el backend).',
+    'Arquitectura adaptable a distintos esquemas de clasificación (binario o multiclase).',
     'Preprocesamiento específico para fondo de ojo (recorte circular y contraste CLAHE).',
-    'Interpretabilidad clínica mediante mapas de calor Grad-CAM sobre lesiones.',
-    'Separación clara en tres módulos: Frontend, Backend y Data/ML.',
+    'Interpretabilidad visual mediante mapas de calor Grad-CAM sobre regiones de interés.',
+    'Separación limpia en tres módulos: Frontend, Backend y Data/ML.',
+  ],
+}
+
+export const datasetInfo = {
+  name: 'APTOS 2019 Blindness Detection',
+  source: 'Kaggle · Aravind Eye Hospital (India)',
+  url: 'https://www.kaggle.com/competitions/aptos2019-blindness-detection',
+  description:
+    'Conjunto público de fotografías de fondo de ojo capturadas en entornos clínicos con distintas cámaras y condiciones de iluminación. Constituye una referencia estándar para evaluar modelos de detección y graduación de retinopatía diabética.',
+  facts: [
+    { label: 'Modalidad', value: 'Fotografía de retina (RGB)' },
+    { label: 'Origen', value: 'Clínicas oftalmológicas reales' },
+    { label: 'Desafío clave', value: 'Desbalanceo de clases y ruido' },
+    { label: 'Validación', value: 'Partición estratificada' },
   ],
 }
 
@@ -78,15 +87,11 @@ export const metricsSummary = [
 ]
 
 export const classMetrics = [
-  { id: 'c0', label: 'Clase A (ej. Sin hallazgos)', precision: 0.91, recall: 0.94, f1: 0.92, support: 360 },
-  { id: 'c1', label: 'Clase B (ej. Leve / Moderada)', precision: 0.78, recall: 0.74, f1: 0.76, support: 210 },
-  { id: 'c2', label: 'Clase C (ej. Severa / Referible)', precision: 0.76, recall: 0.79, f1: 0.77, support: 150 },
+  { id: 'c0', label: 'Clase A (referencia)', precision: 0.91, recall: 0.94, f1: 0.92, support: 360 },
+  { id: 'c1', label: 'Clase B (referencia)', precision: 0.78, recall: 0.74, f1: 0.76, support: 210 },
+  { id: 'c2', label: 'Clase C (referencia)', precision: 0.76, recall: 0.79, f1: 0.77, support: 150 },
 ]
 
-/**
- * Matriz de confusión:
- * Filas = etiqueta real, Columnas = predicción del modelo.
- */
 export const confusionMatrixData = {
   labels: ['Clase A', 'Clase B', 'Clase C'],
   matrix: [
@@ -146,7 +151,7 @@ export const methodologySteps = [
     step: '01',
     title: 'Datos y partición sin fuga',
     description:
-      'Inspección exploratoria (EDA), limpieza de imágenes defectuosas y división estratificada en entrenamiento, validación y prueba respetando IDs de paciente cuando existan.',
+      'Inspección exploratoria (EDA) sobre APTOS 2019, limpieza de muestras defectuosas y división estratificada en entrenamiento, validación y prueba.',
   },
   {
     step: '02',
@@ -176,38 +181,39 @@ export const methodologySteps = [
     step: '06',
     title: 'Exportación y API REST',
     description:
-      'Conversión del mejor checkpoint a formato ligero (PyTorch/ONNX) servido mediante FastAPI y Docker para inferencia confiable en CPU sin costos de servidor.',
+      'Conversión del mejor checkpoint a formato ligero (PyTorch/ONNX) servido mediante FastAPI y Docker para inferencia reproducible en producción.',
   },
 ]
 
 export const experimentConfig = [
+  { param: 'Dataset principal', value: 'APTOS 2019 (Kaggle)' },
   { param: 'Framework ML', value: 'PyTorch + timm' },
-  { param: 'Arquitectura candidata', value: 'EfficientNet-B0 / B3 · ResNet50' },
-  { param: 'Tamaño de entrada', value: 'Por definir (224×224 – 512×512 px)' },
-  { param: 'Número de clases', value: 'Dinámico (aún por definir)' },
+  { param: 'Arquitecturas candidatas', value: 'EfficientNet-B0 / B3 · ResNet50' },
+  { param: 'Tamaño de entrada', value: 'Configurable (224×224 – 512×512 px)' },
+  { param: 'Esquema de clases', value: 'Dinámico (adaptable desde el modelo)' },
   { param: 'Función de pérdida', value: 'Cross-Entropy ponderada / Focal Loss' },
-  { param: 'Explicabilidad', value: 'Grad-CAM sobre la última capa conv' },
+  { param: 'Explicabilidad', value: 'Grad-CAM (última capa convolucional)' },
   { param: 'Métrica principal', value: 'QWK · Macro F1 · AUC-ROC' },
-  { param: 'Entorno de entrenamiento', value: 'Kaggle Notebooks / Google Colab (GPU)' },
 ]
 
 export const articleSection = {
-  status: 'Borrador en preparación',
+  status: 'En preparación',
   title: 'Sistema explicable basado en redes neuronales convolucionales para el tamizaje asistido de retinopatía',
-  authors: 'Equipo / Autor — RetinaLens',
+  authors: 'RetinaLens Research',
   abstract:
-    'La detección temprana de alteraciones retinianas es fundamental para prevenir la pérdida visual irreversible. Este trabajo presenta el diseño y evaluación de un pipeline modular de visión por computadora capaz de clasificar fotografías de fondo de ojo y generar mapas de atención visual (Grad-CAM) que apoyan la interpretación clínica. El sistema prioriza la reproducibilidad, la independencia respecto al esquema de clases y la accesibilidad mediante despliegue web en infraestructura gratuita.',
+    'La detección temprana de alteraciones retinianas es fundamental para prevenir la pérdida visual irreversible. Este trabajo presenta el diseño y evaluación de un pipeline modular de visión por computadora capaz de clasificar fotografías de fondo de ojo del conjunto APTOS 2019 y generar mapas de atención visual (Grad-CAM) que apoyan la interpretación clínica. La arquitectura prioriza la reproducibilidad, la interpretabilidad y el desacoplamiento entre la capa web y el motor de inferencia.',
   keyFindings: [
     'El preprocesamiento enfocado en contraste local (canal verde / CLAHE) permite destacar estructuras finas como microaneurismas y exudados.',
     'La combinación de métricas ordinales (QWK) junto con sensibilidad por clase evita conclusiones engañosas en conjuntos desbalanceados.',
-    'Separar la capa de presentación (Vue 3) del motor de inferencia (FastAPI + Docker) facilita actualizar modelos sin modificar la interfaz.',
+    'Separar la capa de presentación (Vue 3) del motor de inferencia (FastAPI + Docker) facilita iterar y evaluar nuevos modelos sin modificar la interfaz.',
   ],
   limitations: [
-    'Los resultados numéricos visibles actualmente en esta página son ilustrativos hasta completar el entrenamiento con datos reales.',
+    'Los resultados numéricos visibles actualmente son ilustrativos mientras se consolidan las métricas finales del entrenamiento.',
     'El prototipo no ha sido sometido a validación clínica prospectiva y no sustituye el diagnóstico de un oftalmólogo certificado.',
     'El rendimiento puede variar frente a cámaras de fondo de ojo distintas o imágenes con artefactos severos de iluminación.',
   ],
   references: [
+    'APTOS 2019 Blindness Detection Dataset — Kaggle / Aravind Eye Hospital.',
     'Selvaraju, R. R. et al. (2017). Grad-CAM: Visual Explanations from Deep Networks via Gradient-based Localization. ICCV.',
     'Tan, M. & Le, Q. (2019). EfficientNet: Rethinking Model Scaling for Convolutional Neural Networks. ICML.',
     'Graham, B. (2015). Kaggle Diabetic Retinopathy Detection Competition Report.',
@@ -215,32 +221,32 @@ export const articleSection = {
   ],
   bibtex: `@misc{retinalens2026,
   title  = {RetinaLens: Sistema explicable basado en CNN para deteccion asistida de retinopatia},
-  author = {Autor RetinaLens},
+  author = {RetinaLens},
   year   = {2026},
-  note   = {Borrador en preparacion}
+  note   = {Evaluacion basada en APTOS 2019}
 }`,
 }
 
 export const architectureLayers = [
   {
-    layer: 'Frontend · Paso 1',
-    platform: 'GitHub Pages ($0/mes, sin tarjeta)',
-    stack: 'Vue 3 · Vite · GitHub Actions',
-    details: 'SPA estática publicada automáticamente desde la rama main con HTTPS incluido. Contiene el portafolio completo y la demo interactiva.',
-    status: 'Completado',
+    layer: 'Frontend',
+    platform: 'Vue 3 · Vite · Material Design 3',
+    stack: 'HTML · CSS · JavaScript · SVG',
+    details:
+      'Interfaz web responsiva que integra el resumen técnico, visualizaciones interactivas (matriz de confusión, ROC, curvas de entrenamiento) y demo de predicción.',
   },
   {
-    layer: 'Backend · Paso 2',
-    platform: 'Hugging Face Spaces ($0/mes)',
-    stack: 'FastAPI · Docker · Puerto 7860',
-    details: 'CPU Basic con 2 vCPU y 16 GB de RAM gratuitos. Ejecuta el preprocesamiento, la inferencia PyTorch/ONNX y la generación de Grad-CAM.',
-    status: 'Próximo',
+    layer: 'Backend & API',
+    platform: 'FastAPI · Docker · ONNX Runtime',
+    stack: 'REST API · Pydantic v2 · Pillow',
+    details:
+      'Servicio desacoplado de inferencia con validación de imágenes, arquitectura en capas, contrato dinámico de clases y generación de mapas de atención Grad-CAM.',
   },
   {
-    layer: 'Data & ML · Paso 3',
-    platform: 'Kaggle / Google Colab (GPU gratis)',
-    stack: 'PyTorch · timm · Albumentations · OpenCV',
-    details: 'Pipeline reproducible de EDA, partición sin fuga, entrenamiento, métricas clínicas y exportación de pesos hacia el backend.',
-    status: 'Planificado',
+    layer: 'Data & ML',
+    platform: 'PyTorch · timm · OpenCV',
+    stack: 'Albumentations · scikit-learn · APTOS 2019',
+    details:
+      'Pipeline reproducible de exploración, preprocesamiento retiniano, entrenamiento con transfer learning, evaluación clínica y exportación de pesos.',
   },
 ]

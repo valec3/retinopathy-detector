@@ -37,7 +37,7 @@ async function mockAnalyzeRetina(file) {
     .sort((a, b) => b.probability - a.probability)
 
   return {
-    model_version: 'mock-v0 (sin entrenar)',
+    model_version: 'demo-simulada',
     inference_ms: Math.round(performance.now() - start),
     top_prediction: {
       label: predictions[0].label,

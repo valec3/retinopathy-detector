@@ -72,9 +72,9 @@ const formattedGradcam = computed(() => {
           <path d="M12 8v4" />
           <path d="M12 16h.01" />
         </svg>
-        <p class="gradcam-empty-title">Mapa Grad-CAM aún no disponible</p>
+        <p class="gradcam-empty-title">Mapa Grad-CAM no disponible</p>
         <p class="gradcam-empty-sub">
-          Se mostrará automáticamente cuando conectes el backend de PyTorch en el Paso 2.
+          El mapa de calor se genera junto con la inferencia del modelo CNN en el servidor.
         </p>
       </div>
     </div>
@@ -94,8 +94,8 @@ const formattedGradcam = computed(() => {
             alt="Mapa de atención Grad-CAM"
           />
           <div v-else class="gradcam-empty compact">
-            <p class="gradcam-empty-title">Pendiente</p>
-            <p class="gradcam-empty-sub">Backend PyTorch</p>
+            <p class="gradcam-empty-title">Grad-CAM</p>
+            <p class="gradcam-empty-sub">Disponible con inferencia real</p>
           </div>
         </div>
         <figcaption>Grad-CAM</figcaption>

@@ -104,7 +104,7 @@ onBeforeUnmount(revokePreview)
 
         <div class="env-indicator" :class="{ 'is-live': !mockMode }">
           <span class="env-dot" aria-hidden="true"></span>
-          <span>{{ mockMode ? 'Vista previa (mock)' : 'API conectada' }}</span>
+          <span>{{ mockMode ? 'Demo interactiva' : 'API conectada' }}</span>
         </div>
       </div>
     </header>
@@ -210,8 +210,8 @@ onBeforeUnmount(revokePreview)
 
     <footer class="app-footer">
       <div class="container footer-inner">
-        <span>RetinaLens · Portafolio autocontenido (Vue 3 + Vite)</span>
-        <span class="mono">Frontend desplegado en GitHub Pages ($0/mes, sin tarjeta)</span>
+        <span>RetinaLens · Detección asistida de retinopatía</span>
+        <span class="mono">Vue 3 · FastAPI · PyTorch · APTOS 2019</span>
       </div>
     </footer>
   </div>
