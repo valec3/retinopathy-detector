@@ -49,7 +49,7 @@ function handleClear() {
 async function handleUseSample() {
   try {
     error.value = ''
-    const response = await fetch('/sample-retina.jpg')
+    const response = await fetch(`${import.meta.env.BASE_URL}sample-retina.jpg`)
     if (!response.ok) throw new Error('No se pudo cargar la imagen de ejemplo.')
     const blob = await response.blob()
     const file = new File([blob], 'sample-retina.jpg', { type: blob.type || 'image/jpeg' })
@@ -211,7 +211,7 @@ onBeforeUnmount(revokePreview)
     <footer class="app-footer">
       <div class="container footer-inner">
         <span>RetinaLens · Portafolio autocontenido (Vue 3 + Vite)</span>
-        <span class="mono">Frontend listo para AWS Amplify Básico ($0/mes)</span>
+        <span class="mono">Frontend desplegado en GitHub Pages ($0/mes, sin tarjeta)</span>
       </div>
     </footer>
   </div>

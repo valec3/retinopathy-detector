@@ -224,9 +224,9 @@ export const articleSection = {
 export const architectureLayers = [
   {
     layer: 'Frontend · Paso 1',
-    platform: 'AWS Amplify Básico ($0/mes)',
-    stack: 'Vue 3 · Vite · Vanilla CSS',
-    details: 'SPA estática con CDN global, SSL automático y límite estricto sin facturas sorpresa. Contiene el portafolio completo y la demo interactiva.',
+    platform: 'GitHub Pages ($0/mes, sin tarjeta)',
+    stack: 'Vue 3 · Vite · GitHub Actions',
+    details: 'SPA estática publicada automáticamente desde la rama main con HTTPS incluido. Contiene el portafolio completo y la demo interactiva.',
     status: 'Completado',
   },
   {
