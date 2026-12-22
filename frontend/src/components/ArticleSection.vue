@@ -141,14 +141,20 @@ async function copyBibtex() {
   flex-wrap: wrap;
 }
 
+.paper-header .segmented {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+
 .paper-title {
   margin: 0 0 8px;
-  font-size: clamp(20px, 2.2vw, 25px);
+  font-size: clamp(18px, 2.2vw, 25px);
   font-weight: 700;
   line-height: 1.28;
   letter-spacing: -0.02em;
   color: #ffffff;
   max-width: 680px;
+  overflow-wrap: break-word;
 }
 
 .paper-authors {
@@ -169,6 +175,7 @@ async function copyBibtex() {
   font-size: 15px;
   color: var(--ink-secondary);
   line-height: 1.7;
+  overflow-wrap: break-word;
 }
 
 .sub-label {
@@ -204,6 +211,7 @@ async function copyBibtex() {
   font-size: 14px;
   color: var(--ink-secondary);
   line-height: 1.6;
+  overflow-wrap: break-word;
 }
 
 .bibtex-box {
@@ -211,6 +219,8 @@ async function copyBibtex() {
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   padding: 18px 20px;
+  max-width: 100%;
+  overflow: hidden;
 }
 
 .bibtex-head {
@@ -219,6 +229,7 @@ async function copyBibtex() {
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 12px;
+  flex-wrap: wrap;
 }
 
 .copy-btn {
@@ -233,6 +244,8 @@ async function copyBibtex() {
   line-height: 1.6;
   color: #a8c7fa;
   overflow-x: auto;
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
 }
 
 .tab-fade-enter-active,
@@ -250,13 +263,72 @@ async function copyBibtex() {
   transform: translateY(-4px);
 }
 
-@media (max-width: 860px) {
-  .paper-card {
-    padding: 22px;
+@media (max-width: 900px) {
+  .paper-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+
+  .paper-header .segmented {
+    align-self: flex-start;
   }
 
   .paper-columns {
     grid-template-columns: 1fr;
+    gap: 22px;
+  }
+}
+
+@media (max-width: 600px) {
+  .paper-card {
+    padding: 20px 16px;
+  }
+
+  .paper-header {
+    padding-bottom: 16px;
+    margin-bottom: 18px;
+  }
+
+  .paper-header .segmented {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    border-radius: var(--radius-sm);
+    padding: 4px;
+    gap: 4px;
+  }
+
+  .paper-header .seg-btn {
+    border-radius: var(--radius-xs);
+    text-align: center;
+    padding: 9px 10px;
+    font-size: 12px;
+    white-space: normal;
+    line-height: 1.25;
+  }
+
+  .paper-abstract {
+    padding: 16px;
+  }
+
+  .paper-abstract p,
+  .clean-list,
+  .ref-list {
+    font-size: 13.5px;
+    line-height: 1.62;
+  }
+
+  .bibtex-box {
+    padding: 14px;
+  }
+
+  .bibtex-code {
+    font-size: 11px;
+  }
+
+  .copy-btn {
+    width: 100%;
   }
 }
 </style>

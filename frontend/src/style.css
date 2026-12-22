@@ -109,6 +109,7 @@ input {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  overflow-x: clip;
   background:
     radial-gradient(ellipse 80% 50% at 50% -10%, rgba(66, 133, 244, 0.16), transparent 65%),
     var(--bg);

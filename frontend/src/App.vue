@@ -19,6 +19,7 @@ const mockMode = isMockMode()
 const scrollProgress = ref(0)
 const isScrolled = ref(false)
 const activeSection = ref('resumen')
+const mobileMenuOpen = ref(false)
 
 // Interactive 3D parallax state for hero optical lens
 const tiltX = ref(0)
@@ -32,6 +33,10 @@ const navItems = [
   { id: 'articulo', href: '#articulo', label: 'Artículo' },
   { id: 'arquitectura', href: '#arquitectura', label: 'Arquitectura' },
 ]
+
+function closeMobileMenu() {
+  mobileMenuOpen.value = false
+}
 
 const lensTransform = computed(() => ({
   transform: `perspective(1100px) rotateX(${tiltX.value.toFixed(2)}deg) rotateY(${tiltY.value.toFixed(2)}deg)`,
@@ -161,11 +166,44 @@ onBeforeUnmount(() => {
           </a>
         </nav>
 
-        <div class="env-indicator" :class="{ 'is-live': !mockMode }">
-          <span class="env-dot" aria-hidden="true"></span>
-          <span>{{ mockMode ? 'Demo interactiva' : 'API conectada' }}</span>
+        <div class="header-right">
+          <div class="env-indicator" :class="{ 'is-live': !mockMode }">
+            <span class="env-dot" aria-hidden="true"></span>
+            <span class="env-text">{{ mockMode ? 'Demo interactiva' : 'API conectada' }}</span>
+          </div>
+
+          <button
+            id="mobile-menu-btn"
+            type="button"
+            class="mobile-menu-btn"
+            :aria-expanded="mobileMenuOpen"
+            aria-label="Abrir menú de navegación"
+            @click="mobileMenuOpen = !mobileMenuOpen"
+          >
+            <svg v-if="!mobileMenuOpen" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+            <svg v-else width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
         </div>
       </div>
+
+      <transition name="mobile-nav">
+        <nav v-if="mobileMenuOpen" class="mobile-drawer" aria-label="Menú móvil">
+          <a
+            v-for="item in navItems"
+            :key="`m-${item.href}`"
+            :href="item.href"
+            class="mobile-nav-link"
+            :class="{ 'is-active': activeSection === item.id }"
+            @click="closeMobileMenu"
+          >
+            {{ item.label }}
+          </a>
+        </nav>
+      </transition>
     </header>
 
     <main>
@@ -647,21 +685,93 @@ onBeforeUnmount(() => {
   background: var(--bg);
 }
 
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mobile-menu-btn {
+  display: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f5f7fa;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.mobile-drawer {
+  pointer-events: auto;
+  max-width: 1040px;
+  margin: 8px auto 0;
+  padding: 10px;
+  border-radius: var(--radius-md);
+  background: rgba(10, 14, 20, 0.96);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.72);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mobile-nav-link {
+  text-decoration: none;
+  color: var(--ink-secondary);
+  font-size: 14px;
+  font-weight: 500;
+  padding: 11px 14px;
+  border-radius: var(--radius-sm);
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.mobile-nav-link:hover,
+.mobile-nav-link.is-active {
+  background: rgba(66, 133, 244, 0.18);
+  color: #ffffff;
+}
+
+.mobile-nav-enter-active,
+.mobile-nav-leave-active {
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.mobile-nav-enter-from,
+.mobile-nav-leave-to {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
 @media (max-width: 960px) {
+  .mobile-menu-btn {
+    display: inline-flex;
+  }
+
   .hero-stage {
     min-height: auto;
-    padding: 104px 0 48px;
+    padding: 98px 0 48px;
   }
 
   .hero-grid {
     grid-template-columns: 1fr;
-    gap: 44px;
+    gap: 40px;
     text-align: center;
+  }
+
+  .hero-title {
+    font-size: clamp(36px, 7.5vw, 56px);
   }
 
   .hero-summary {
     margin-left: auto;
     margin-right: auto;
+    font-size: 15.5px;
   }
 
   .hero-actions {
@@ -672,25 +782,117 @@ onBeforeUnmount(() => {
     margin-left: auto;
     margin-right: auto;
     text-align: left;
+    margin-top: 34px;
+  }
+
+  .lens-assembly {
+    width: min(340px, 78vw);
   }
 
   .chip-tl {
-    left: 2%;
+    top: 4%;
+    left: -2%;
   }
 
   .chip-br {
-    right: 2%;
+    bottom: 6%;
+    right: -2%;
   }
 
   .scroll-cue {
     display: flex;
     justify-content: center;
+    margin-top: 36px;
   }
 }
 
-@media (max-width: 520px) {
+@media (max-width: 600px) {
+  .env-text {
+    font-size: 11px;
+  }
+
+  .hero-stage {
+    padding: 88px 0 40px;
+  }
+
+  .hero-title {
+    font-size: clamp(32px, 8.8vw, 44px);
+    line-height: 1.07;
+    margin-bottom: 16px;
+  }
+
+  .hero-summary {
+    font-size: 14.5px;
+    margin-bottom: 24px;
+  }
+
+  .hero-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .hero-cta {
+    width: 100%;
+    height: 46px;
+    padding: 0 20px;
+  }
+
+  .hero-specs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 16px;
+    margin-top: 28px;
+    padding-top: 18px;
+  }
+
+  .spec-item dd {
+    font-size: 12.5px;
+  }
+
+  .lens-assembly {
+    width: min(290px, 80vw);
+  }
+
+  .hud-chip {
+    font-size: 10.5px;
+    padding: 6px 10px;
+  }
+
+  .chip-tl {
+    top: 0;
+    left: 0;
+  }
+
+  .chip-br {
+    bottom: 2%;
+    right: 0;
+  }
+
+  .scroll-cue {
+    margin-top: 28px;
+  }
+}
+
+@media (max-width: 400px) {
+  .env-indicator {
+    padding: 6px 8px;
+  }
+
+  .env-text {
+    display: none;
+  }
+
   .hero-specs {
     grid-template-columns: 1fr;
+    text-align: center;
+  }
+
+  .lens-assembly {
+    width: min(255px, 82vw);
+  }
+
+  .hud-chip {
+    display: none;
   }
 }
 </style>
