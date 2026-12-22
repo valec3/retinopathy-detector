@@ -1,12 +1,13 @@
 <script setup>
 import { ref, computed } from 'vue'
+import { updateSpotlight } from '../composables/useScrollReveal.js'
 
 const props = defineProps({
   labels: { type: Array, required: true },
   matrix: { type: Array, required: true },
 })
 
-const mode = ref('count') // 'count' | 'norm'
+const mode = ref('count')
 const hovered = ref(null)
 
 const rowTotals = computed(() =>
@@ -30,16 +31,18 @@ function cellStyle(rowIdx, colIdx) {
   const ratio = cellRatio(rowIdx, colIdx)
   const isDiagonal = rowIdx === colIdx
   if (isDiagonal) {
-    const alpha = 0.14 + ratio * 0.82
+    const alpha = 0.22 + ratio * 0.72
     return {
-      backgroundColor: `rgba(26, 115, 232, ${alpha.toFixed(2)})`,
-      color: ratio > 0.52 ? '#ffffff' : '#202124',
+      backgroundColor: `rgba(66, 133, 244, ${alpha.toFixed(2)})`,
+      borderColor: `rgba(102, 163, 255, ${(0.25 + ratio * 0.5).toFixed(2)})`,
+      color: '#ffffff',
     }
   }
-  const alpha = Math.min(ratio * 0.95, 0.5)
+  const alpha = Math.min(ratio * 1.1, 0.42)
   return {
-    backgroundColor: ratio > 0 ? `rgba(249, 171, 0, ${alpha.toFixed(2)})` : '#f8f9fa',
-    color: '#202124',
+    backgroundColor: ratio > 0 ? `rgba(249, 171, 0, ${alpha.toFixed(2)})` : 'rgba(255,255,255,0.03)',
+    borderColor: ratio > 0.08 ? 'rgba(249, 171, 0, 0.36)' : 'rgba(255,255,255,0.07)',
+    color: ratio > 0.08 ? '#fef7e0' : '#b8c2d0',
   }
 }
 
@@ -50,7 +53,7 @@ function displayValue(rowIdx, colIdx) {
 </script>
 
 <template>
-  <article class="panel chart-card">
+  <article class="panel chart-card" @mousemove="updateSpotlight">
     <div class="chart-head">
       <div>
         <h3 class="panel-title">Matriz de confusión</h3>
@@ -85,15 +88,21 @@ function displayValue(rowIdx, colIdx) {
       >
         <div class="corner-label">Real \ Pred.</div>
         <div
-          v-for="label in labels"
+          v-for="(label, cIdx) in labels"
           :key="`col-${label}`"
           class="axis-label col-label"
+          :class="{ 'is-lit': hovered && hovered.c === cIdx }"
         >
           {{ label }}
         </div>
 
         <template v-for="(row, rIdx) in matrix" :key="`row-${rIdx}`">
-          <div class="axis-label row-label">{{ labels[rIdx] }}</div>
+          <div
+            class="axis-label row-label"
+            :class="{ 'is-lit': hovered && hovered.r === rIdx }"
+          >
+            {{ labels[rIdx] }}
+          </div>
           <button
             v-for="(val, cIdx) in row"
             :key="`cell-${rIdx}-${cIdx}`"
@@ -101,7 +110,7 @@ function displayValue(rowIdx, colIdx) {
             class="matrix-cell mono"
             :class="{
               'is-hovered': hovered && hovered.r === rIdx && hovered.c === cIdx,
-              'is-diagonal': rIdx === cIdx,
+              'is-crosshair': hovered && (hovered.r === rIdx || hovered.c === cIdx) && !(hovered.r === rIdx && hovered.c === cIdx),
             }"
             :style="cellStyle(rIdx, cIdx)"
             @mouseenter="hovered = { r: rIdx, c: cIdx }"
@@ -119,13 +128,13 @@ function displayValue(rowIdx, colIdx) {
       <span v-if="hovered" class="hover-readout">
         Real <strong>{{ labels[hovered.r] }}</strong> → Predicción
         <strong>{{ labels[hovered.c] }}</strong>:
-        <span class="mono">
+        <span class="mono readout-accent">
           {{ matrix[hovered.r][hovered.c] }} muestras
           ({{ (cellRatio(hovered.r, hovered.c) * 100).toFixed(1) }}%)
         </span>
       </span>
       <span v-else class="hover-readout muted">
-        Pasa el cursor por una celda para inspeccionar el detalle ·
+        Pasa el cursor por una celda para inspeccionar ·
         <span class="mono">{{ correctCount }}/{{ totalSamples }}</span> aciertos
       </span>
     </div>
@@ -144,41 +153,14 @@ function displayValue(rowIdx, colIdx) {
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 18px;
+  margin-bottom: 20px;
   flex-wrap: wrap;
 }
 
 .chart-sub {
-  margin: 3px 0 0;
+  margin: 4px 0 0;
   font-size: 12.5px;
   color: var(--ink-muted);
-}
-
-.segmented {
-  display: inline-flex;
-  background: var(--surface-subtle);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  padding: 2px;
-  gap: 2px;
-}
-
-.seg-btn {
-  border: none;
-  background: transparent;
-  color: var(--ink-muted);
-  font-size: 12px;
-  font-weight: 500;
-  padding: 5px 12px;
-  border-radius: var(--radius-pill);
-  cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
-}
-
-.seg-btn.active {
-  background: var(--accent-soft);
-  color: var(--accent-ink);
-  font-weight: 600;
 }
 
 .matrix-wrap {
@@ -191,7 +173,7 @@ function displayValue(rowIdx, colIdx) {
 
 .matrix-grid {
   display: grid;
-  gap: 6px;
+  gap: 8px;
   width: 100%;
   min-width: 300px;
 }
@@ -208,9 +190,14 @@ function displayValue(rowIdx, colIdx) {
 .axis-label {
   font-size: 12px;
   font-weight: 600;
-  color: var(--ink-secondary);
+  color: var(--ink-muted);
   display: flex;
   align-items: center;
+  transition: color 0.16s ease;
+}
+
+.axis-label.is-lit {
+  color: #ffffff;
 }
 
 .col-label {
@@ -226,24 +213,29 @@ function displayValue(rowIdx, colIdx) {
 }
 
 .matrix-cell {
-  border: 1px solid rgba(17, 32, 38, 0.06);
+  border: 1px solid transparent;
   border-radius: var(--radius-sm);
-  min-height: 62px;
-  font-size: 15px;
+  min-height: 68px;
+  font-size: 16px;
   font-weight: 600;
   cursor: default;
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.18s ease, opacity 0.18s ease;
+}
+
+.matrix-cell.is-crosshair {
+  opacity: 0.78;
 }
 
 .matrix-cell.is-hovered {
-  transform: scale(1.03);
-  box-shadow: 0 0 0 2px var(--ink);
+  transform: scale(1.05);
+  box-shadow: 0 0 0 2px #ffffff, 0 12px 26px rgba(0, 0, 0, 0.55);
   z-index: 2;
 }
 
 .matrix-footer {
-  margin-top: 16px;
-  padding-top: 12px;
+  margin-top: 18px;
+  padding-top: 14px;
   border-top: 1px solid var(--border);
   font-size: 12.5px;
   min-height: 36px;
@@ -253,5 +245,9 @@ function displayValue(rowIdx, colIdx) {
 
 .hover-readout.muted {
   color: var(--ink-muted);
+}
+
+.readout-accent {
+  color: var(--accent-ink);
 }
 </style>

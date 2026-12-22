@@ -1,5 +1,6 @@
 <script setup>
 import { ref, watch } from 'vue'
+import { updateSpotlight } from '../composables/useScrollReveal.js'
 
 const props = defineProps({
   file: { type: File, default: null },
@@ -74,7 +75,7 @@ function openPicker() {
 </script>
 
 <template>
-  <section class="panel" aria-labelledby="upload-title">
+  <section class="panel" aria-labelledby="upload-title" @mousemove="updateSpotlight">
     <div class="panel-header">
       <h2 id="upload-title" class="panel-title">Imagen de fondo de ojo</h2>
       <span class="panel-hint">JPG, PNG o WEBP · máx. 10 MB</span>
@@ -224,16 +225,15 @@ function openPicker() {
 }
 
 .dropzone-icon {
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  color: var(--accent);
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: rgba(66, 133, 244, 0.14);
+  border: 1px solid rgba(66, 133, 244, 0.35);
+  color: #8ab4f8;
   display: grid;
   place-items: center;
-  margin-bottom: 14px;
-  box-shadow: var(--shadow-sm);
+  margin-bottom: 16px;
 }
 
 .dropzone-title {
@@ -261,7 +261,7 @@ function openPicker() {
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid rgba(17, 32, 38, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .preview-stage.is-dragging {

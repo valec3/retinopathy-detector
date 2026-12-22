@@ -7,6 +7,7 @@ const props = defineProps({
 })
 
 const mode = ref('original')
+const sliderPos = ref(50)
 
 const formattedGradcam = computed(() => {
   if (!props.gradcamSrc) return null
@@ -67,7 +68,7 @@ const formattedGradcam = computed(() => {
         alt="Mapa de calor Grad-CAM sobre la retina"
       />
       <div v-else class="gradcam-empty">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="9" />
           <path d="M12 8v4" />
           <path d="M12 16h.01" />
@@ -76,6 +77,31 @@ const formattedGradcam = computed(() => {
         <p class="gradcam-empty-sub">
           El mapa de calor se genera junto con la inferencia del modelo CNN en el servidor.
         </p>
+      </div>
+    </div>
+
+    <!-- Comparador interactivo con cortina deslizante -->
+    <div v-else-if="formattedGradcam" class="slider-compare">
+      <div class="slider-stage">
+        <img :src="originalUrl" alt="Imagen original" class="slider-img" />
+        <div class="slider-overlay" :style="{ clipPath: `inset(0 ${100 - sliderPos}% 0 0)` }">
+          <img :src="formattedGradcam" alt="Mapa de atención Grad-CAM" class="slider-img" />
+        </div>
+        <div class="slider-divider" :style="{ left: `${sliderPos}%` }">
+          <span class="slider-handle" aria-hidden="true">↔</span>
+        </div>
+        <input
+          v-model="sliderPos"
+          type="range"
+          min="0"
+          max="100"
+          class="slider-input"
+          aria-label="Deslizar para comparar Original y Grad-CAM"
+        />
+      </div>
+      <div class="slider-labels">
+        <span>Grad-CAM</span>
+        <span>Original</span>
       </div>
     </div>
 
@@ -88,12 +114,7 @@ const formattedGradcam = computed(() => {
       </figure>
       <figure class="compare-item">
         <div class="frame">
-          <img
-            v-if="formattedGradcam"
-            :src="formattedGradcam"
-            alt="Mapa de atención Grad-CAM"
-          />
-          <div v-else class="gradcam-empty compact">
+          <div class="gradcam-empty compact">
             <p class="gradcam-empty-title">Grad-CAM</p>
             <p class="gradcam-empty-sub">Disponible con inferencia real</p>
           </div>
@@ -126,40 +147,10 @@ const formattedGradcam = computed(() => {
   color: var(--ink);
 }
 
-.segmented {
-  display: inline-flex;
-  background: var(--surface-subtle);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  padding: 2px;
-  gap: 2px;
-}
-
-.seg-btn {
-  border: none;
-  background: transparent;
-  color: var(--ink-muted);
-  font-size: 12px;
-  font-weight: 500;
-  padding: 5px 12px;
-  border-radius: var(--radius-pill);
-  cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
-}
-
-.seg-btn:hover {
-  color: var(--ink);
-}
-
-.seg-btn.active {
-  background: var(--accent-soft);
-  color: var(--accent-ink);
-  font-weight: 600;
-}
-
 .frame {
   background: var(--surface-optical);
-  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -196,10 +187,78 @@ const formattedGradcam = computed(() => {
   text-align: center;
 }
 
+/* Interactive Curtain Slider */
+.slider-stage {
+  position: relative;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--surface-optical);
+  border: 1px solid var(--border);
+  aspect-ratio: 16 / 10;
+}
+
+.slider-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.slider-overlay {
+  position: absolute;
+  inset: 0;
+}
+
+.slider-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #4285f4;
+  box-shadow: 0 0 12px rgba(66, 133, 244, 0.9);
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.slider-handle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #4285f4;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+}
+
+.slider-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: ew-resize;
+}
+
+.slider-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  margin-top: 6px;
+}
+
 .gradcam-empty {
   padding: 20px;
   text-align: center;
-  color: #c2ccd0;
+  color: var(--ink-secondary);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -214,13 +273,13 @@ const formattedGradcam = computed(() => {
   margin: 0;
   font-size: 13px;
   font-weight: 600;
-  color: #eef2f3;
+  color: var(--ink);
 }
 
 .gradcam-empty-sub {
   margin: 0;
   font-size: 12px;
-  color: #9baab0;
+  color: var(--ink-muted);
   max-width: 260px;
 }
 

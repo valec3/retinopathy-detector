@@ -1,34 +1,36 @@
 <script setup>
 import { ref, computed } from 'vue'
+import { updateSpotlight } from '../composables/useScrollReveal.js'
 
 const props = defineProps({
   data: { type: Array, required: true },
 })
 
-const mode = ref('loss') // 'loss' | 'score'
+const mode = ref('loss')
 const hoveredIndex = ref(null)
+const animKey = ref(0)
 
 const W = 520
 const H = 250
-const PAD = { top: 20, right: 20, bottom: 34, left: 44 }
+const PAD = { top: 20, right: 20, bottom: 34, left: 46 }
 const plotW = W - PAD.left - PAD.right
 const plotH = H - PAD.top - PAD.bottom
 
+function switchMode(next) {
+  if (mode.value === next) return
+  mode.value = next
+  animKey.value += 1
+}
+
 const seriesKeys = computed(() =>
   mode.value === 'loss'
-    ? { train: 'trainLoss', val: 'valLoss', trainLabel: 'Entrenamiento', valLabel: 'Validación', maxY: 1.2, minY: 0.2 }
-    : { train: 'trainScore', val: 'valScore', trainLabel: 'Entrenamiento', valLabel: 'Validación', maxY: 1.0, minY: 0.45 }
+    ? { train: 'trainLoss', val: 'valLoss', maxY: 1.2, minY: 0.2 }
+    : { train: 'trainScore', val: 'valScore', maxY: 1.0, minY: 0.45 }
 )
 
 const yTicks = computed(() => {
   const { minY, maxY } = seriesKeys.value
-  const steps = 4
-  const ticks = []
-  for (let i = 0; i <= steps; i++) {
-    const val = minY + ((maxY - minY) * i) / steps
-    ticks.push(val)
-  }
-  return ticks
+  return Array.from({ length: 5 }, (_, i) => minY + ((maxY - minY) * i) / 4)
 })
 
 function xPos(idx) {
@@ -48,17 +50,25 @@ function buildPath(key) {
     .join(' ')
 }
 
+function buildAreaPath(key) {
+  const line = buildPath(key)
+  const lastX = xPos(props.data.length - 1).toFixed(1)
+  const firstX = xPos(0).toFixed(1)
+  const baseY = (PAD.top + plotH).toFixed(1)
+  return `${line} L ${lastX} ${baseY} L ${firstX} ${baseY} Z`
+}
+
 const trainPath = computed(() => buildPath(seriesKeys.value.train))
 const valPath = computed(() => buildPath(seriesKeys.value.val))
+const trainArea = computed(() => buildAreaPath(seriesKeys.value.train))
 
-const activePoint = computed(() => {
-  if (hoveredIndex.value === null) return null
-  return props.data[hoveredIndex.value]
-})
+const activePoint = computed(() =>
+  hoveredIndex.value === null ? null : props.data[hoveredIndex.value]
+)
 </script>
 
 <template>
-  <article class="panel chart-card">
+  <article class="panel chart-card" @mousemove="updateSpotlight">
     <div class="chart-head">
       <div>
         <h3 class="panel-title">Curvas de entrenamiento</h3>
@@ -70,7 +80,7 @@ const activePoint = computed(() => {
           type="button"
           class="seg-btn"
           :class="{ active: mode === 'loss' }"
-          @click="mode = 'loss'"
+          @click="switchMode('loss')"
         >
           Pérdida
         </button>
@@ -79,7 +89,7 @@ const activePoint = computed(() => {
           type="button"
           class="seg-btn"
           :class="{ active: mode === 'score' }"
-          @click="mode = 'score'"
+          @click="switchMode('score')"
         >
           QWK / Score
         </button>
@@ -87,15 +97,21 @@ const activePoint = computed(() => {
     </div>
 
     <div class="svg-wrap" @mouseleave="hoveredIndex = null">
-      <svg :viewBox="`0 0 ${W} ${H}`" class="chart-svg" role="img" aria-label="Gráfico de curvas de entrenamiento por época">
-        <!-- Líneas horizontales de referencia -->
+      <svg :key="animKey" :viewBox="`0 0 ${W} ${H}`" class="chart-svg" role="img" aria-label="Gráfico animado de curvas de entrenamiento">
+        <defs>
+          <linearGradient id="trainFillGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#4285f4" stop-opacity="0.28" />
+            <stop offset="100%" stop-color="#4285f4" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+
         <g v-for="tick in yTicks" :key="`y-${tick}`">
           <line
             :x1="PAD.left"
             :x2="W - PAD.right"
             :y1="yPos(tick)"
             :y2="yPos(tick)"
-            stroke="#e6ebe7"
+            stroke="rgba(255,255,255,0.08)"
             stroke-width="1"
           />
           <text
@@ -108,7 +124,6 @@ const activePoint = computed(() => {
           </text>
         </g>
 
-        <!-- Etiquetas eje X -->
         <g v-for="(d, i) in data" :key="`x-${d.epoch}`">
           <text
             v-if="i % 2 === 0 || i === data.length - 1"
@@ -121,35 +136,53 @@ const activePoint = computed(() => {
           </text>
         </g>
 
-        <!-- Guía vertical al hacer hover -->
         <line
           v-if="hoveredIndex !== null"
           :x1="xPos(hoveredIndex)"
           :x2="xPos(hoveredIndex)"
           :y1="PAD.top"
           :y2="PAD.top + plotH"
-          stroke="#9aa8ad"
-          stroke-width="1"
+          stroke="rgba(138, 180, 248, 0.5)"
+          stroke-width="1.2"
           stroke-dasharray="3 3"
         />
 
-        <!-- Curvas -->
-        <path :d="trainPath" fill="none" stroke="#1a73e8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
-        <path :d="valPath" fill="none" stroke="#ea4335" stroke-width="2.5" stroke-dasharray="5 4" stroke-linecap="round" stroke-linejoin="round" />
+        <!-- Área degradada y curvas animadas -->
+        <path :d="trainArea" fill="url(#trainFillGrad)" class="area-fade" />
+        <path
+          :d="trainPath"
+          fill="none"
+          stroke="#4285f4"
+          stroke-width="2.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          pathLength="1"
+          class="draw-line"
+        />
+        <path
+          :d="valPath"
+          fill="none"
+          stroke="#f28b82"
+          stroke-width="2.4"
+          stroke-dasharray="5 4"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="area-fade"
+        />
 
-        <!-- Puntos interactivos -->
         <g v-for="(d, i) in data" :key="`pt-${d.epoch}`">
           <circle
             :cx="xPos(i)"
             :cy="yPos(d[seriesKeys.train])"
-            :r="hoveredIndex === i ? 5 : 2.8"
-            fill="#1a73e8"
+            :r="hoveredIndex === i ? 6 : 3"
+            fill="#4285f4"
+            :class="{ 'glow-pt': hoveredIndex === i }"
           />
           <circle
             :cx="xPos(i)"
             :cy="yPos(d[seriesKeys.val])"
-            :r="hoveredIndex === i ? 5 : 2.8"
-            fill="#ea4335"
+            :r="hoveredIndex === i ? 6 : 3"
+            fill="#f28b82"
           />
           <rect
             :x="xPos(i) - plotW / (data.length * 2)"
@@ -166,19 +199,19 @@ const activePoint = computed(() => {
     <div class="chart-footer">
       <div class="legend">
         <span class="legend-item">
-          <span class="swatch" style="background: #1a73e8"></span>
+          <span class="swatch" style="background: #4285f4"></span>
           Entrenamiento
         </span>
         <span class="legend-item">
-          <span class="swatch is-dashed" style="border-color: #ea4335"></span>
+          <span class="swatch is-dashed" style="border-color: #f28b82"></span>
           Validación
         </span>
       </div>
       <div class="readout mono">
         <template v-if="activePoint">
-          Época {{ activePoint.epoch }} ·
-          Train {{ activePoint[seriesKeys.train].toFixed(2) }} ·
-          Val {{ activePoint[seriesKeys.val].toFixed(2) }}
+          E{{ activePoint.epoch }} ·
+          Train <strong style="color: #8ab4f8">{{ activePoint[seriesKeys.train].toFixed(2) }}</strong> ·
+          Val <strong style="color: #f28b82">{{ activePoint[seriesKeys.val].toFixed(2) }}</strong>
         </template>
         <template v-else>
           Pasa el cursor por una época
@@ -200,41 +233,14 @@ const activePoint = computed(() => {
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
   flex-wrap: wrap;
 }
 
 .chart-sub {
-  margin: 3px 0 0;
+  margin: 4px 0 0;
   font-size: 12.5px;
   color: var(--ink-muted);
-}
-
-.segmented {
-  display: inline-flex;
-  background: var(--surface-subtle);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  padding: 2px;
-  gap: 2px;
-}
-
-.seg-btn {
-  border: none;
-  background: transparent;
-  color: var(--ink-muted);
-  font-size: 12px;
-  font-weight: 500;
-  padding: 5px 12px;
-  border-radius: var(--radius-pill);
-  cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
-}
-
-.seg-btn.active {
-  background: var(--accent-soft);
-  color: var(--accent-ink);
-  font-weight: 600;
 }
 
 .svg-wrap {
@@ -249,15 +255,42 @@ const activePoint = computed(() => {
   display: block;
 }
 
+.draw-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw-stroke 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes draw-stroke {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.area-fade {
+  opacity: 0;
+  animation: fade-in 0.8s ease 0.15s forwards;
+}
+
+@keyframes fade-in {
+  to {
+    opacity: 1;
+  }
+}
+
+.glow-pt {
+  filter: drop-shadow(0 0 8px rgba(66, 133, 244, 0.9));
+}
+
 .tick-text {
   font-family: var(--font-mono);
   font-size: 10.5px;
-  fill: #76878c;
+  fill: #7e8a9c;
 }
 
 .chart-footer {
-  margin-top: 12px;
-  padding-top: 12px;
+  margin-top: 14px;
+  padding-top: 14px;
   border-top: 1px solid var(--border);
   display: flex;
   align-items: center;

@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onBeforeUnmount } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import ImageUploader from './components/ImageUploader.vue'
 import ResultPanel from './components/ResultPanel.vue'
 import MetricsSection from './components/MetricsSection.vue'
@@ -16,13 +16,59 @@ const loading = ref(false)
 const error = ref('')
 const mockMode = isMockMode()
 
+const scrollProgress = ref(0)
+const isScrolled = ref(false)
+const activeSection = ref('resumen')
+
+// Interactive 3D parallax state for hero optical lens
+const tiltX = ref(0)
+const tiltY = ref(0)
+const baseUrl = import.meta.env.BASE_URL
+
 const navItems = [
-  { href: '#demo', label: 'Demo' },
-  { href: '#metricas', label: 'Métricas' },
-  { href: '#metodologia', label: 'Metodología' },
-  { href: '#articulo', label: 'Artículo' },
-  { href: '#arquitectura', label: 'Arquitectura' },
+  { id: 'demo', href: '#demo', label: 'Demo' },
+  { id: 'metricas', href: '#metricas', label: 'Métricas' },
+  { id: 'metodologia', href: '#metodologia', label: 'Metodología' },
+  { id: 'articulo', href: '#articulo', label: 'Artículo' },
+  { id: 'arquitectura', href: '#arquitectura', label: 'Arquitectura' },
 ]
+
+const lensTransform = computed(() => ({
+  transform: `perspective(1100px) rotateX(${tiltX.value.toFixed(2)}deg) rotateY(${tiltY.value.toFixed(2)}deg)`,
+}))
+
+function onHeroMouseMove(event) {
+  const rect = event.currentTarget.getBoundingClientRect()
+  const px = (event.clientX - rect.left) / rect.width - 0.5
+  const py = (event.clientY - rect.top) / rect.height - 0.5
+  tiltY.value = px * 16
+  tiltX.value = -py * 16
+}
+
+function resetHeroTilt() {
+  tiltX.value = 0
+  tiltY.value = 0
+}
+
+function onScroll() {
+  const doc = document.documentElement
+  const scrollTop = window.scrollY || doc.scrollTop
+  const maxScroll = Math.max(doc.scrollHeight - window.innerHeight, 1)
+  scrollProgress.value = Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100))
+  isScrolled.value = scrollTop > 24
+
+  const sectionIds = ['arquitectura', 'articulo', 'metodologia', 'metricas', 'demo', 'resumen']
+  for (const id of sectionIds) {
+    const el = document.getElementById(id)
+    if (el) {
+      const top = el.getBoundingClientRect().top
+      if (top <= 220) {
+        activeSection.value = id
+        break
+      }
+    }
+  }
+}
 
 function revokePreview() {
   if (previewUrl.value && previewUrl.value.startsWith('blob:')) {
@@ -49,7 +95,7 @@ function handleClear() {
 async function handleUseSample() {
   try {
     error.value = ''
-    const response = await fetch(`${import.meta.env.BASE_URL}sample-retina.jpg`)
+    const response = await fetch(`${baseUrl}sample-retina.jpg`)
     if (!response.ok) throw new Error('No se pudo cargar la imagen de ejemplo.')
     const blob = await response.blob()
     const file = new File([blob], 'sample-retina.jpg', { type: blob.type || 'image/jpeg' })
@@ -73,19 +119,31 @@ async function handleAnalyze() {
   }
 }
 
-onBeforeUnmount(revokePreview)
+onMounted(() => {
+  window.addEventListener('scroll', onScroll, { passive: true })
+  onScroll()
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', onScroll)
+  revokePreview()
+})
 </script>
 
 <template>
   <div class="app-shell">
-    <header class="app-header">
-      <div class="container header-inner">
+    <!-- Barra de progreso de scroll -->
+    <div class="scroll-progress" :style="{ width: `${scrollProgress}%` }" aria-hidden="true"></div>
+
+    <!-- Header flotante glassmorphic -->
+    <header class="app-header" :class="{ 'is-scrolled': isScrolled }">
+      <div class="header-inner">
         <a href="#resumen" class="brand">
           <div class="brand-mark" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="9" />
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="8.5" />
               <circle cx="12" cy="12" r="3" />
-              <path d="M12 3v3M12 18v3M3 12h3M18 12h3" />
+              <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3" />
             </svg>
           </div>
           <span class="brand-name">{{ projectOverview.name }}</span>
@@ -97,6 +155,7 @@ onBeforeUnmount(revokePreview)
             :key="item.href"
             :href="item.href"
             class="nav-link"
+            :class="{ 'is-active': activeSection === item.id }"
           >
             {{ item.label }}
           </a>
@@ -110,34 +169,77 @@ onBeforeUnmount(revokePreview)
     </header>
 
     <main>
-      <!-- Hero / Resumen general autocontenido -->
-      <section id="resumen" class="hero-section">
-        <div class="container">
+      <!-- Hero cinematográfico estilo lanzamiento de producto -->
+      <section
+        id="resumen"
+        class="hero-stage"
+        @mousemove="onHeroMouseMove"
+        @mouseleave="resetHeroTilt"
+      >
+        <div class="hero-ambient" aria-hidden="true"></div>
+        <div class="container hero-container">
           <div class="hero-grid">
-            <div>
-              <h1 class="hero-title">{{ projectOverview.tagline }}</h1>
-              <p class="hero-summary">{{ projectOverview.summary }}</p>
+            <div class="hero-copy">
+              <h1 class="hero-title hero-enter d1">
+                Precisión óptica.<br />
+                <span class="hero-accent">Inteligencia retinal.</span>
+              </h1>
+              <p class="hero-summary hero-enter d2">
+                {{ projectOverview.summary }}
+              </p>
 
-              <div class="hero-actions">
-                <a href="#demo" class="btn btn-primary">Probar demo interactiva</a>
-                <a href="#metricas" class="btn btn-secondary">Ver métricas y matriz</a>
+              <div class="hero-actions hero-enter d3">
+                <a href="#demo" class="btn btn-primary hero-cta">
+                  <span>Probar demo en vivo</span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M5 12h14" />
+                    <path d="m12 5 7 7-7 7" />
+                  </svg>
+                </a>
+                <a href="#metricas" class="btn btn-secondary hero-cta">Explorar métricas</a>
+              </div>
+
+              <dl class="hero-specs hero-enter d4">
+                <div v-for="spec in projectOverview.quickSpecs" :key="spec.label" class="spec-item">
+                  <dt>{{ spec.label }}</dt>
+                  <dd class="mono">{{ spec.value }}</dd>
+                </div>
+              </dl>
+            </div>
+
+            <!-- Centro óptico interactivo 3D -->
+            <div class="hero-visual hero-enter d2" aria-hidden="true">
+              <div class="lens-assembly" :style="lensTransform">
+                <div class="lens-glow"></div>
+                <div class="lens-ring ring-outer"></div>
+                <div class="lens-ring ring-dashed"></div>
+                <div class="lens-core">
+                  <img
+                    :src="`${baseUrl}sample-retina.jpg`"
+                    alt=""
+                    class="lens-image"
+                  />
+                  <div class="lens-scan-beam"></div>
+                  <div class="lens-reticle"></div>
+                </div>
+
+                <!-- Etiquetas HUD minimalistas -->
+                <div class="hud-chip chip-tl mono">
+                  <span class="hud-dot blue"></span>
+                  CNN · PyTorch
+                </div>
+                <div class="hud-chip chip-br mono">
+                  <span class="hud-dot green"></span>
+                  Grad-CAM Ready
+                </div>
               </div>
             </div>
-
-            <aside class="hero-highlights" aria-label="Puntos clave del proyecto">
-              <span class="highlights-title">Resumen ejecutivo</span>
-              <ul>
-                <li v-for="point in projectOverview.highlights" :key="point">{{ point }}</li>
-              </ul>
-            </aside>
           </div>
 
-          <dl class="specs-strip">
-            <div v-for="spec in projectOverview.quickSpecs" :key="spec.label" class="spec-item">
-              <dt>{{ spec.label }}</dt>
-              <dd class="mono">{{ spec.value }}</dd>
-            </div>
-          </dl>
+          <a href="#demo" class="scroll-cue" aria-label="Desplazarse hacia la demo">
+            <span class="scroll-mouse"><span class="scroll-wheel"></span></span>
+            <span>Desliza para explorar</span>
+          </a>
         </div>
       </section>
 
@@ -146,11 +248,11 @@ onBeforeUnmount(revokePreview)
         <div class="container">
           <div class="section-head">
             <div>
-              <span class="section-kicker">Prueba en vivo</span>
+              <span class="section-kicker">Escáner en vivo</span>
               <h2 id="demo-title" class="section-title">Demo interactiva</h2>
               <p class="section-desc">
-                Sube una fotografía de fondo de ojo o usa la imagen de muestra incluida para probar
-                el flujo completo de predicción y comparación visual.
+                Sube una fotografía de fondo de ojo o carga la imagen de referencia para probar la
+                predicción y explorar la vista comparativa.
               </p>
             </div>
           </div>
@@ -179,16 +281,16 @@ onBeforeUnmount(revokePreview)
       <!-- Métricas, gráficos y matriz de confusión -->
       <MetricsSection />
 
-      <!-- Metodología -->
+      <!-- Metodología interactiva y APTOS 2019 -->
       <MethodologySection />
 
       <!-- Artículo / Resumen científico -->
       <ArticleSection />
 
-      <!-- Arquitectura y despliegue gratuito -->
+      <!-- Arquitectura tecnológica -->
       <ArchitectureSection />
 
-      <!-- Aviso médico final -->
+      <!-- Aviso médico -->
       <section class="disclaimer-section">
         <div class="container">
           <aside class="disclaimer" style="margin-top: 0;" role="note">
@@ -200,8 +302,8 @@ onBeforeUnmount(revokePreview)
             <p style="margin: 0;">
               <strong>Aviso importante:</strong> {{ projectOverview.name }} es un portafolio
               técnico y herramienta educativa de apoyo; <strong>no constituye un diagnóstico médico</strong>.
-              Tanto las métricas como las predicciones mostradas actualmente son ilustrativas hasta
-              completar el entrenamiento en PyTorch e integrar el backend real.
+              Tanto las métricas como las predicciones mostradas actualmente son ilustrativas mientras
+              se consolidan los resultados finales del modelo en PyTorch.
             </p>
           </aside>
         </div>
@@ -218,131 +320,376 @@ onBeforeUnmount(revokePreview)
 </template>
 
 <style scoped>
-.hero-section {
-  background: var(--surface);
+/* Hero Stage */
+.hero-stage {
+  position: relative;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  padding: 112px 0 42px;
+  overflow: hidden;
   border-bottom: 1px solid var(--border);
-  padding: 52px 0 36px;
-  scroll-margin-top: 64px;
+}
+
+.hero-ambient {
+  position: absolute;
+  inset: -10% -10% auto;
+  height: 110%;
+  pointer-events: none;
+  background:
+    radial-gradient(circle 480px at 72% 46%, rgba(66, 133, 244, 0.22), transparent 68%),
+    radial-gradient(circle 360px at 22% 30%, rgba(36, 193, 224, 0.12), transparent 70%),
+    radial-gradient(circle 300px at 80% 75%, rgba(52, 168, 83, 0.1), transparent 72%);
+  filter: blur(20px);
+}
+
+.hero-container {
+  position: relative;
+  z-index: 2;
 }
 
 .hero-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
-  gap: 36px;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 56px;
   align-items: center;
 }
 
 .hero-title {
-  margin: 0 0 14px;
-  font-size: clamp(28px, 3.6vw, 40px);
+  margin: 0 0 20px;
+  font-size: clamp(42px, 5.8vw, 72px);
   font-weight: 700;
-  letter-spacing: -0.032em;
-  line-height: 1.14;
-  color: var(--ink);
+  letter-spacing: -0.042em;
+  line-height: 1.03;
+  color: #ffffff;
+}
+
+.hero-accent {
+  color: #8ab4f8;
 }
 
 .hero-summary {
-  margin: 0 0 24px;
-  font-size: 15.5px;
-  line-height: 1.6;
+  margin: 0 0 32px;
+  font-size: clamp(15.5px, 1.35vw, 18px);
+  line-height: 1.62;
   color: var(--ink-secondary);
-  max-width: 610px;
+  max-width: 560px;
 }
 
 .hero-actions {
   display: flex;
-  gap: 12px;
+  gap: 14px;
   flex-wrap: wrap;
 }
 
-.hero-actions .btn {
+.hero-cta {
   text-decoration: none;
+  height: 48px;
+  padding: 0 28px;
+  font-size: 14.5px;
 }
 
-.hero-highlights {
-  background: var(--surface-subtle);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 20px 22px;
-}
-
-.highlights-title {
-  display: block;
-  font-size: 11.5px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--accent-ink);
-  margin-bottom: 10px;
-}
-
-.hero-highlights ul {
-  margin: 0;
-  padding-left: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--ink-secondary);
-  line-height: 1.48;
-}
-
-.specs-strip {
-  margin: 34px 0 0;
-  padding-top: 22px;
-  border-top: 1px solid var(--border);
+.hero-specs {
+  margin: 44px 0 0;
+  padding-top: 24px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 24px;
+  max-width: 520px;
 }
 
 .spec-item dt {
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.08em;
   color: var(--ink-muted);
   margin-bottom: 4px;
 }
 
 .spec-item dd {
   margin: 0;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 13.5px;
+  font-weight: 500;
   color: var(--ink);
 }
 
+/* Centro óptico interactivo 3D */
+.hero-visual {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lens-assembly {
+  position: relative;
+  width: min(400px, 82vw);
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-style: preserve-3d;
+}
+
+.lens-glow {
+  position: absolute;
+  inset: 4%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(66, 133, 244, 0.35) 0%, transparent 66%);
+  filter: blur(28px);
+  animation: breathe 5s ease-in-out infinite;
+}
+
+@keyframes breathe {
+  0%, 100% { transform: scale(0.95); opacity: 0.75; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
+
+.lens-ring {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.ring-outer {
+  inset: 0;
+  border: 1px solid rgba(138, 180, 248, 0.28);
+  box-shadow: inset 0 0 40px rgba(66, 133, 244, 0.1);
+}
+
+.ring-dashed {
+  inset: 5.5%;
+  border: 1.5px dashed rgba(66, 133, 244, 0.42);
+  animation: orbit-spin 32s linear infinite;
+}
+
+@keyframes orbit-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.lens-core {
+  position: relative;
+  width: 78%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #020305;
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    0 0 0 10px rgba(10, 14, 20, 0.72),
+    0 24px 64px rgba(0, 0, 0, 0.85),
+    0 0 50px rgba(66, 133, 244, 0.28);
+}
+
+.lens-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: contrast(1.08) saturate(1.1);
+}
+
+.lens-scan-beam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 36%;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    rgba(66, 133, 244, 0.08) 65%,
+    rgba(102, 163, 255, 0.42) 98%,
+    rgba(255, 255, 255, 0.85) 100%
+  );
+  animation: hero-scan 4.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes hero-scan {
+  0% { transform: translateY(-110%); opacity: 0; }
+  12% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { transform: translateY(280%); opacity: 0; }
+}
+
+.lens-reticle {
+  position: absolute;
+  inset: 22%;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  pointer-events: none;
+}
+
+.hud-chip {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #f5f7fa;
+  background: rgba(12, 16, 24, 0.82);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+  white-space: nowrap;
+}
+
+.chip-tl {
+  top: 8%;
+  left: -4%;
+  animation: float-a 5.5s ease-in-out infinite;
+}
+
+.chip-br {
+  bottom: 10%;
+  right: -4%;
+  animation: float-b 6s ease-in-out infinite;
+}
+
+@keyframes float-a {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+
+@keyframes float-b {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(7px); }
+}
+
+.hud-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.hud-dot.blue {
+  background: #4285f4;
+  box-shadow: 0 0 8px #4285f4;
+}
+
+.hud-dot.green {
+  background: #34a853;
+  box-shadow: 0 0 8px #34a853;
+}
+
+/* Staggered hero entrance */
+.hero-enter {
+  opacity: 0;
+  transform: translateY(22px);
+  animation: hero-rise 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.d1 { animation-delay: 0.08s; }
+.d2 { animation-delay: 0.18s; }
+.d3 { animation-delay: 0.28s; }
+.d4 { animation-delay: 0.38s; }
+
+@keyframes hero-rise {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Scroll cue */
+.scroll-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 48px;
+  text-decoration: none;
+  font-size: 12px;
+  color: var(--ink-muted);
+  transition: color 0.2s ease;
+}
+
+.scroll-cue:hover {
+  color: var(--ink);
+}
+
+.scroll-mouse {
+  width: 20px;
+  height: 30px;
+  border-radius: 99px;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  display: flex;
+  justify-content: center;
+  padding-top: 5px;
+}
+
+.scroll-wheel {
+  width: 2.5px;
+  height: 6px;
+  border-radius: 99px;
+  background: #8ab4f8;
+  animation: wheel-drop 1.8s ease-in-out infinite;
+}
+
+@keyframes wheel-drop {
+  0% { transform: translateY(0); opacity: 1; }
+  100% { transform: translateY(8px); opacity: 0; }
+}
+
 .section-demo {
-  background: var(--surface-subtle);
+  background:
+    radial-gradient(ellipse 65% 45% at 50% 0%, rgba(66, 133, 244, 0.08), transparent 70%),
+    var(--bg-elevated);
   border-bottom: 1px solid var(--border);
 }
 
 .disclaimer-section {
-  padding: 28px 0 40px;
+  padding: 28px 0 48px;
   background: var(--bg);
 }
 
-@media (max-width: 920px) {
+@media (max-width: 960px) {
+  .hero-stage {
+    min-height: auto;
+    padding: 104px 0 48px;
+  }
+
   .hero-grid {
     grid-template-columns: 1fr;
-    gap: 24px;
+    gap: 44px;
+    text-align: center;
   }
 
-  .specs-strip {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .hero-summary {
+    margin-left: auto;
+    margin-right: auto;
   }
 
-  .header-nav {
-    display: none;
+  .hero-actions {
+    justify-content: center;
+  }
+
+  .hero-specs {
+    margin-left: auto;
+    margin-right: auto;
+    text-align: left;
+  }
+
+  .chip-tl {
+    left: 2%;
+  }
+
+  .chip-br {
+    right: 2%;
+  }
+
+  .scroll-cue {
+    display: flex;
+    justify-content: center;
   }
 }
 
-@media (max-width: 560px) {
-  .hero-section {
-    padding: 36px 0 28px;
-  }
-
-  .specs-strip {
+@media (max-width: 520px) {
+  .hero-specs {
     grid-template-columns: 1fr;
   }
 }

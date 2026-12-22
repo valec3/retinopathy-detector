@@ -124,14 +124,14 @@ function toPercent(value) {
 
 .state-box.is-error {
   background: var(--danger-soft);
-  border-color: #ebcaca;
+  border-color: var(--danger-border);
 }
 
 .empty-icon {
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: var(--surface);
+  background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--border);
   color: var(--ink-secondary);
   display: grid;
@@ -142,7 +142,7 @@ function toPercent(value) {
 .loader-ring {
   width: 28px;
   height: 28px;
-  border: 2.5px solid var(--border);
+  border: 2.5px solid rgba(255, 255, 255, 0.14);
   border-top-color: var(--accent);
   border-radius: 50%;
   animation: spin 0.75s linear infinite;
@@ -178,18 +178,18 @@ function toPercent(value) {
   align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
-  padding: 16px 18px;
+  padding: 18px 20px;
   border-radius: var(--radius-sm);
-  background: var(--accent-soft);
+  background: linear-gradient(135deg, rgba(66, 133, 244, 0.2) 0%, rgba(36, 193, 224, 0.08) 100%);
   border: 1px solid var(--accent-border);
 }
 
 .meta-label {
   display: block;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   color: var(--ink-muted);
   margin-bottom: 4px;
 }
@@ -200,30 +200,30 @@ function toPercent(value) {
 
 .top-label {
   margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  color: var(--ink);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #ffffff;
 }
 
 .top-score {
-  font-size: 28px;
-  font-weight: 600;
+  font-size: 30px;
+  font-weight: 700;
   line-height: 1;
-  color: var(--accent-ink);
+  color: #8ab4f8;
 }
 
 .distribution {
-  margin-top: 20px;
+  margin-top: 22px;
 }
 
 .prob-list {
   list-style: none;
   padding: 0;
-  margin: 10px 0 0;
+  margin: 12px 0 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
 }
 
 .prob-row {
@@ -231,7 +231,7 @@ function toPercent(value) {
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 5px;
+  margin-bottom: 6px;
 }
 
 .prob-name {
@@ -241,7 +241,7 @@ function toPercent(value) {
 
 .prob-name.is-top {
   font-weight: 600;
-  color: var(--ink);
+  color: #ffffff;
 }
 
 .prob-val {
@@ -253,19 +253,20 @@ function toPercent(value) {
   width: 100%;
   height: 8px;
   border-radius: 999px;
-  background: var(--surface-muted);
+  background: rgba(255, 255, 255, 0.08);
   overflow: hidden;
 }
 
 .prob-fill {
   height: 100%;
   border-radius: 999px;
-  background: #9aa0a6;
-  transition: width 0.35s ease;
+  background: rgba(255, 255, 255, 0.28);
+  transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .prob-fill.is-top {
-  background: var(--accent);
+  background: linear-gradient(90deg, #4285f4 0%, #24c1e0 100%);
+  box-shadow: 0 0 12px rgba(66, 133, 244, 0.55);
 }
 
 .result-meta {

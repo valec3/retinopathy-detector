@@ -1,8 +1,9 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import ConfusionMatrix from './ConfusionMatrix.vue'
 import TrainingCurvesChart from './TrainingCurvesChart.vue'
 import RocCurveChart from './RocCurveChart.vue'
+import { useScrollReveal, useCountUp, updateSpotlight } from '../composables/useScrollReveal.js'
 import {
   IS_ILLUSTRATIVE_DATA,
   metricsSummary,
@@ -12,44 +13,63 @@ import {
   rocCurves,
 } from '../data/projectData.js'
 
+const { targetRef: sectionRef, isVisible } = useScrollReveal({ threshold: 0.1 })
+
+const kpiCounters = metricsSummary.map((kpi) => {
+  const isPercent = kpi.value.includes('%')
+  const num = isPercent ? kpi.raw * 100 : kpi.raw
+  const decimals = isPercent ? 1 : 3
+  const counter = useCountUp(num, decimals, 1050)
+  return { ...kpi, isPercent, counter }
+})
+
+watch(isVisible, (visible) => {
+  if (visible) {
+    kpiCounters.forEach((k) => k.counter.start())
+  }
+})
+
 const totalSupport = computed(() =>
   classMetrics.reduce((sum, c) => sum + c.support, 0)
 )
 </script>
 
 <template>
-  <section id="metricas" class="section" aria-labelledby="metricas-title">
+  <section id="metricas" ref="sectionRef" class="section section-metrics" aria-labelledby="metricas-title">
     <div class="container">
-      <div class="section-head">
+      <div class="section-head reveal" :class="{ 'is-visible': isVisible }">
         <div>
           <span class="section-kicker">Evaluación cuantitativa</span>
           <h2 id="metricas-title" class="section-title">Métricas, gráficos y matriz de confusión</h2>
           <p class="section-desc">
-            Vista completa del desempeño esperado del modelo sobre el conjunto de prueba. Diseñada
-            para adaptarse dinámicamente al número final de clases.
+            Indicadores clínicos y visualizaciones interactivas diseñadas para adaptarse
+            dinámicamente al número final de clases.
           </p>
         </div>
         <span v-if="IS_ILLUSTRATIVE_DATA" class="data-badge">
-          Datos ilustrativos (vista previa)
+          Datos ilustrativos de referencia
         </span>
       </div>
 
-      <!-- KPIs -->
-      <div class="kpi-grid">
+      <!-- KPIs con count-up animado -->
+      <div class="kpi-grid reveal" :class="{ 'is-visible': isVisible }">
         <article
-          v-for="kpi in metricsSummary"
+          v-for="kpi in kpiCounters"
           :key="kpi.key"
           class="kpi-card"
           :class="{ 'is-emphasis': kpi.emphasis }"
+          @mousemove="updateSpotlight"
         >
           <span class="kpi-label">{{ kpi.label }}</span>
-          <strong class="kpi-value mono">{{ kpi.value }}</strong>
+          <strong class="kpi-value mono">
+            {{ kpi.counter.display.value }}{{ kpi.isPercent ? '%' : '' }}
+          </strong>
           <span class="kpi-note">{{ kpi.note }}</span>
         </article>
       </div>
 
       <!-- Fila 1: Matriz + Curvas -->
-      <div class="charts-grid two-col">
+      <div class="charts-grid two-col reveal" :class="{ 'is-visible': isVisible }">
         <ConfusionMatrix
           :labels="confusionMatrixData.labels"
           :matrix="confusionMatrixData.matrix"
@@ -58,15 +78,15 @@ const totalSupport = computed(() =>
       </div>
 
       <!-- Fila 2: ROC + Métricas por clase -->
-      <div class="charts-grid two-col">
+      <div class="charts-grid two-col reveal" :class="{ 'is-visible': isVisible }">
         <RocCurveChart :curves="rocCurves" />
 
-        <article class="panel table-card">
+        <article class="panel table-card" @mousemove="updateSpotlight">
           <div class="chart-head">
             <div>
               <h3 class="panel-title">Desempeño y distribución por clase</h3>
               <p class="chart-sub">
-                Total evaluado: <span class="mono">{{ totalSupport }}</span> imágenes (ejemplo)
+                Total evaluado: <span class="mono">{{ totalSupport }}</span> imágenes de referencia
               </p>
             </div>
           </div>
@@ -89,7 +109,7 @@ const totalSupport = computed(() =>
                     <div class="support-bar">
                       <div
                         class="support-fill"
-                        :style="{ width: `${Math.round((row.support / totalSupport) * 100)}%` }"
+                        :style="{ width: isVisible ? `${Math.round((row.support / totalSupport) * 100)}%` : '0%' }"
                       ></div>
                     </div>
                   </td>
@@ -112,11 +132,15 @@ const totalSupport = computed(() =>
 </template>
 
 <style scoped>
+.section-metrics {
+  background: var(--bg);
+}
+
 .data-badge {
   display: inline-flex;
   align-items: center;
-  padding: 6px 12px;
-  border-radius: 999px;
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
   font-size: 12px;
   font-weight: 600;
   background: var(--warning-bg);
@@ -128,54 +152,76 @@ const totalSupport = computed(() =>
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 20px;
+  gap: 14px;
+  margin-bottom: 24px;
 }
 
 .kpi-card {
+  position: relative;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 16px;
+  padding: 18px 16px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  box-shadow: var(--shadow-sm);
+  gap: 6px;
+  overflow: hidden;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.kpi-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    200px circle at var(--mx, 50%) var(--my, 0%),
+    rgba(66, 133, 244, 0.16),
+    transparent 65%
+  );
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+
+.kpi-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.kpi-card:hover::before {
+  opacity: 1;
 }
 
 .kpi-card.is-emphasis {
-  background: var(--accent-soft);
-  border-color: var(--accent-border);
+  background: linear-gradient(155deg, rgba(66, 133, 244, 0.24) 0%, rgba(16, 22, 30, 0.92) 100%);
+  border-color: rgba(66, 133, 244, 0.45);
+  box-shadow: 0 12px 32px -18px rgba(66, 133, 244, 0.7);
 }
 
 .kpi-label {
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--ink-muted);
   text-transform: uppercase;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.05em;
 }
 
 .kpi-card.is-emphasis .kpi-label {
-  color: var(--accent-ink);
+  color: #8ab4f8;
 }
 
 .kpi-value {
-  font-size: 24px;
+  font-size: 26px;
   font-weight: 700;
-  color: var(--ink);
-  letter-spacing: -0.02em;
-  line-height: 1.2;
-}
-
-.kpi-card.is-emphasis .kpi-value {
-  color: var(--accent-ink);
+  color: #ffffff;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
 }
 
 .kpi-note {
   font-size: 11.5px;
   color: var(--ink-muted);
-  line-height: 1.35;
+  line-height: 1.38;
 }
 
 .charts-grid {
@@ -195,11 +241,11 @@ const totalSupport = computed(() =>
 }
 
 .chart-head {
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
 
 .chart-sub {
-  margin: 3px 0 0;
+  margin: 4px 0 0;
   font-size: 12.5px;
   color: var(--ink-muted);
 }
@@ -217,18 +263,18 @@ const totalSupport = computed(() =>
 
 .metrics-table th {
   text-align: left;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.05em;
   color: var(--ink-muted);
   padding: 0 8px 10px 0;
   border-bottom: 1px solid var(--border);
 }
 
 .metrics-table td {
-  padding: 12px 8px 12px 0;
-  border-bottom: 1px solid #eef1ee;
+  padding: 13px 8px 13px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   vertical-align: middle;
 }
 
@@ -242,7 +288,7 @@ const totalSupport = computed(() =>
   display: block;
   font-weight: 500;
   color: var(--ink);
-  margin-bottom: 5px;
+  margin-bottom: 6px;
 }
 
 .support-bar {
@@ -250,19 +296,20 @@ const totalSupport = computed(() =>
   max-width: 160px;
   height: 6px;
   border-radius: 99px;
-  background: var(--surface-muted);
+  background: rgba(255, 255, 255, 0.08);
   overflow: hidden;
 }
 
 .support-fill {
   height: 100%;
   border-radius: 99px;
-  background: var(--accent);
+  background: linear-gradient(90deg, #4285f4 0%, #24c1e0 100%);
+  transition: width 1s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .metrics-table td.strong {
   font-weight: 600;
-  color: var(--ink);
+  color: #8ab4f8;
 }
 
 .metrics-table td.muted {
@@ -273,19 +320,10 @@ const totalSupport = computed(() =>
   margin: 14px 0 0;
   font-size: 12px;
   color: var(--ink-muted);
-  line-height: 1.45;
+  line-height: 1.5;
 }
 
-.table-footnote code {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  background: var(--surface-subtle);
-  padding: 1px 5px;
-  border-radius: 4px;
-  border: 1px solid var(--border);
-}
-
-@media (max-width: 1060px) {
+@media (max-width: 1080px) {
   .kpi-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
