@@ -2,14 +2,19 @@ import hashlib
 import logging
 import time
 from abc import ABC, abstractmethod
-from typing import List
+from typing import List, Optional
 
 from PIL import Image
 
 from app.core.config import Settings
-from app.schemas.prediction import ClassProbability, PredictionResponse, TopPrediction
+from app.schemas.prediction import (
+    ClassProbability,
+    ModelInfoResponse,
+    PredictionResponse,
+    TopPrediction,
+)
 from app.services.explainability import GradCamService
-from app.services.preprocessing import preprocess_fundus_image
+from app.services.preprocessing import assess_image_quality, preprocess_fundus_image
 
 logger = logging.getLogger(__name__)
 
@@ -21,6 +26,11 @@ class BaseRetinaModel(ABC):
     mode: str
     is_loaded: bool = False
 
+    @property
+    @abstractmethod
+    def labels(self) -> List[str]:
+        """Etiquetas activas del modelo."""
+
     @abstractmethod
     def load(self) -> None:
         """Carga pesos del modelo en memoria (una sola vez en startup)."""
@@ -31,23 +41,26 @@ class BaseRetinaModel(ABC):
 
 
 class MockRetinaModel(BaseRetinaModel):
-    """Implementación simulada determinista mientras se entrena el modelo real."""
+    """Implementación simulada determinista mientras se integra el modelo real."""
 
-    def __init__(self, version: str = "mock-v0 (sin entrenar)") -> None:
+    def __init__(self, version: str = "demo-simulada") -> None:
         self.model_version = version
         self.mode = "mock"
         self._labels = [
-            "Clase A (provisional)",
-            "Clase B (provisional)",
-            "Clase C (provisional)",
+            "Clase A (referencia)",
+            "Clase B (referencia)",
+            "Clase C (referencia)",
         ]
+
+    @property
+    def labels(self) -> List[str]:
+        return list(self._labels)
 
     def load(self) -> None:
         self.is_loaded = True
         logger.info("Modelo simulado inicializado (%s).", self.model_version)
 
     def predict(self, processed_image: Image.Image, filename: str) -> List[ClassProbability]:
-        # Genera puntuaciones deterministas a partir de la imagen/nombre
         digest = hashlib.sha256(
             f"{filename}:{processed_image.size}:{processed_image.getpixel((0, 0))}".encode("utf-8")
         ).digest()
@@ -60,7 +73,6 @@ class MockRetinaModel(BaseRetinaModel):
         total = float(sum(raw))
         probs = [round(v / total, 4) for v in raw]
 
-        # Asegura consistencia visual sumando residual al mayor
         residual = round(1.0 - sum(probs), 4)
         max_idx = probs.index(max(probs))
         probs[max_idx] = round(max(0.0, min(1.0, probs[max_idx] + residual)), 4)
@@ -75,8 +87,8 @@ class MockRetinaModel(BaseRetinaModel):
 
 class PyTorchRetinaModel(BaseRetinaModel):
     """
-    Adaptador listo para conectar los pesos reales (.pt) en el Paso 3.
-    Mantiene la misma interfaz que MockRetinaModel sin cambiar los endpoints.
+    Adaptador listo para conectar los pesos reales (.pt) entrenados en PyTorch.
+    Mantiene la misma interfaz sin cambiar los endpoints HTTP.
     """
 
     def __init__(self, model_path: str, labels_path: str, version: str = "pytorch-v1") -> None:
@@ -87,18 +99,22 @@ class PyTorchRetinaModel(BaseRetinaModel):
         self._model = None
         self._labels: List[str] = []
 
+    @property
+    def labels(self) -> List[str]:
+        return list(self._labels)
+
     def load(self) -> None:
         raise NotImplementedError(
-            "PyTorchRetinaModel se activará en el Paso 3 cuando existan los pesos entrenados. "
+            "PyTorchRetinaModel se activará cuando existan los pesos entrenados. "
             "Mientras tanto mantén USE_MOCK_MODEL=true."
         )
 
     def predict(self, processed_image: Image.Image, filename: str) -> List[ClassProbability]:
-        raise NotImplementedError("Inferencia PyTorch pendiente de integración (Paso 3).")
+        raise NotImplementedError("Inferencia PyTorch pendiente de integración.")
 
 
 class RetinaInferenceService:
-    """Orquesta preprocesamiento, inferencia y explicabilidad Grad-CAM."""
+    """Orquesta calidad de imagen, preprocesamiento, inferencia y Grad-CAM."""
 
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
@@ -118,9 +134,28 @@ class RetinaInferenceService:
     def startup(self) -> None:
         self.model.load()
 
-    def analyze(self, image: Image.Image, filename: str) -> PredictionResponse:
+    def get_model_info(self) -> ModelInfoResponse:
+        labels = self.model.labels
+        return ModelInfoResponse(
+            model_version=self.model.model_version,
+            mode=self.model.mode,
+            input_size=self.settings.image_size,
+            num_classes=len(labels),
+            labels=labels,
+            gradcam_enabled=self.explainability.enabled,
+            max_upload_mb=self.settings.max_upload_mb,
+            allowed_formats=list(self.settings.allowed_content_types),
+        )
+
+    def analyze(
+        self,
+        image: Image.Image,
+        filename: str,
+        request_id: Optional[str] = None,
+    ) -> PredictionResponse:
         start = time.perf_counter()
 
+        quality = assess_image_quality(image)
         processed, _meta = preprocess_fundus_image(
             image=image,
             target_size=self.settings.image_size,
@@ -136,9 +171,11 @@ class RetinaInferenceService:
         elapsed_ms = int((time.perf_counter() - start) * 1000)
 
         return PredictionResponse(
+            request_id=request_id,
             model_version=self.model.model_version,
             inference_ms=elapsed_ms,
             top_prediction=TopPrediction(label=top.label, confidence=top.probability),
             predictions=predictions,
+            image_quality=quality,
             gradcam_image_base64=gradcam_b64,
         )

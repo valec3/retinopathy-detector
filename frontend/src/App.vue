@@ -2,12 +2,13 @@
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import ImageUploader from './components/ImageUploader.vue'
 import ResultPanel from './components/ResultPanel.vue'
+import AnalysisHistory from './components/AnalysisHistory.vue'
 import MetricsSection from './components/MetricsSection.vue'
 import MethodologySection from './components/MethodologySection.vue'
 import ArticleSection from './components/ArticleSection.vue'
 import ArchitectureSection from './components/ArchitectureSection.vue'
 import { projectOverview } from './data/projectData.js'
-import { analyzeRetinaImage, isMockMode } from './services/api.js'
+import { analyzeRetinaImage, checkApiHealth, isMockMode } from './services/api.js'
 
 const selectedFile = ref(null)
 const previewUrl = ref('')
@@ -15,6 +16,10 @@ const result = ref(null)
 const loading = ref(false)
 const error = ref('')
 const mockMode = isMockMode()
+const apiStatus = ref(mockMode ? 'demo' : 'checking') // 'demo' | 'checking' | 'online' | 'offline'
+
+const history = ref([])
+const activeHistoryId = ref('')
 
 const scrollProgress = ref(0)
 const isScrolled = ref(false)
@@ -33,6 +38,13 @@ const navItems = [
   { id: 'articulo', href: '#articulo', label: 'Artículo' },
   { id: 'arquitectura', href: '#arquitectura', label: 'Arquitectura' },
 ]
+
+const statusLabel = computed(() => {
+  if (apiStatus.value === 'online') return 'API conectada'
+  if (apiStatus.value === 'offline') return 'API sin conexión'
+  if (apiStatus.value === 'checking') return 'Verificando API…'
+  return 'Demo interactiva'
+})
 
 function closeMobileMenu() {
   mobileMenuOpen.value = false
@@ -75,8 +87,12 @@ function onScroll() {
   }
 }
 
+function isUrlInHistory(url) {
+  return history.value.some((h) => h.previewUrl === url)
+}
+
 function revokePreview() {
-  if (previewUrl.value && previewUrl.value.startsWith('blob:')) {
+  if (previewUrl.value && previewUrl.value.startsWith('blob:') && !isUrlInHistory(previewUrl.value)) {
     URL.revokeObjectURL(previewUrl.value)
   }
 }
@@ -87,6 +103,7 @@ function handleFileSelected(file) {
   previewUrl.value = URL.createObjectURL(file)
   result.value = null
   error.value = ''
+  activeHistoryId.value = ''
 }
 
 function handleClear() {
@@ -95,6 +112,26 @@ function handleClear() {
   previewUrl.value = ''
   result.value = null
   error.value = ''
+  activeHistoryId.value = ''
+}
+
+function handleSelectHistory(entry) {
+  revokePreview()
+  selectedFile.value = entry.file
+  previewUrl.value = entry.previewUrl
+  result.value = entry.result
+  error.value = ''
+  activeHistoryId.value = entry.id
+}
+
+function handleClearHistory() {
+  for (const entry of history.value) {
+    if (entry.previewUrl && entry.previewUrl.startsWith('blob:') && entry.previewUrl !== previewUrl.value) {
+      URL.revokeObjectURL(entry.previewUrl)
+    }
+  }
+  history.value = []
+  activeHistoryId.value = ''
 }
 
 async function handleUseSample() {
@@ -115,22 +152,49 @@ async function handleAnalyze() {
   loading.value = true
   error.value = ''
   try {
-    result.value = await analyzeRetinaImage(selectedFile.value)
+    const response = await analyzeRetinaImage(selectedFile.value)
+    result.value = response
+    if (!mockMode) apiStatus.value = 'online'
+
+    const entryId = response.request_id || `${Date.now()}`
+    const newEntry = {
+      id: entryId,
+      file: selectedFile.value,
+      fileName: selectedFile.value.name,
+      previewUrl: previewUrl.value,
+      result: response,
+    }
+    history.value = [newEntry, ...history.value.filter((h) => h.id !== entryId)].slice(0, 5)
+    activeHistoryId.value = entryId
   } catch (err) {
     result.value = null
     error.value = err.message || 'Ocurrió un error al analizar la imagen.'
+    if (!mockMode && err.message?.includes('conectar')) apiStatus.value = 'offline'
   } finally {
     loading.value = false
   }
 }
 
-onMounted(() => {
+onMounted(async () => {
   window.addEventListener('scroll', onScroll, { passive: true })
   onScroll()
+  if (!mockMode) {
+    try {
+      await checkApiHealth()
+      apiStatus.value = 'online'
+    } catch {
+      apiStatus.value = 'offline'
+    }
+  }
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('scroll', onScroll)
+  for (const entry of history.value) {
+    if (entry.previewUrl && entry.previewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(entry.previewUrl)
+    }
+  }
   revokePreview()
 })
 </script>
@@ -167,9 +231,9 @@ onBeforeUnmount(() => {
         </nav>
 
         <div class="header-right">
-          <div class="env-indicator" :class="{ 'is-live': !mockMode }">
+          <div class="env-indicator" :class="{ 'is-live': apiStatus === 'online', 'is-offline': apiStatus === 'offline' }">
             <span class="env-dot" aria-hidden="true"></span>
-            <span class="env-text">{{ mockMode ? 'Demo interactiva' : 'API conectada' }}</span>
+            <span class="env-text">{{ statusLabel }}</span>
           </div>
 
           <button
@@ -311,8 +375,16 @@ onBeforeUnmount(() => {
               :loading="loading"
               :error="error"
               :preview-url="previewUrl"
+              :file-name="selectedFile?.name || ''"
             />
           </div>
+
+          <AnalysisHistory
+            :items="history"
+            :active-id="activeHistoryId"
+            @select="handleSelectHistory"
+            @clear="handleClearHistory"
+          />
         </div>
       </section>
 

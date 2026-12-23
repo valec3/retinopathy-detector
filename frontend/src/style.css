@@ -230,6 +230,17 @@ input {
   color: #81c995;
 }
 
+.env-indicator.is-offline {
+  background: var(--warning-bg);
+  border-color: var(--warning-border);
+  color: var(--warning-ink);
+}
+
+.env-indicator.is-offline .env-dot {
+  background: #f9ab00;
+  box-shadow: 0 0 8px #f9ab00;
+}
+
 .env-dot {
   width: 7px;
   height: 7px;

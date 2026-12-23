@@ -1,12 +1,14 @@
 <script setup>
 import { computed } from 'vue'
 import GradCamViewer from './GradCamViewer.vue'
+import { updateSpotlight } from '../composables/useScrollReveal.js'
 
 const props = defineProps({
   result: { type: Object, default: null },
   loading: { type: Boolean, default: false },
   error: { type: String, default: '' },
   previewUrl: { type: String, default: '' },
+  fileName: { type: String, default: '' },
 })
 
 const sortedPredictions = computed(() => {
@@ -14,34 +16,62 @@ const sortedPredictions = computed(() => {
   return [...props.result.predictions].sort((a, b) => b.probability - a.probability)
 })
 
+const qualityOk = computed(() => props.result?.image_quality?.status === 'ok')
+
 function toPercent(value) {
   return `${(Number(value || 0) * 100).toFixed(1)}%`
+}
+
+function downloadReport() {
+  if (!props.result) return
+  const payload = {
+    generated_at: new Date().toISOString(),
+    file_name: props.fileName || 'imagen',
+    ...props.result,
+  }
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `retinalens-reporte-${(props.result.request_id || 'analisis')}.json`
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  URL.revokeObjectURL(url)
 }
 </script>
 
 <template>
-  <section class="panel" aria-labelledby="results-title" aria-live="polite">
+  <section class="panel" aria-labelledby="results-title" aria-live="polite" @mousemove="updateSpotlight">
     <div class="panel-header">
       <h2 id="results-title" class="panel-title">Resultado del análisis</h2>
-      <span v-if="result" class="panel-hint mono">
-        {{ result.predictions.length }} clases
-      </span>
+      <div class="header-tools">
+        <span v-if="result" class="panel-hint mono">
+          {{ result.predictions.length }} clases
+        </span>
+        <button
+          v-if="result"
+          id="download-report-btn"
+          type="button"
+          class="btn btn-secondary report-btn"
+          @click="downloadReport"
+        >
+          Exportar JSON
+        </button>
+      </div>
     </div>
 
-    <!-- Estado de error -->
     <div v-if="error" class="state-box is-error" role="alert">
       <p class="state-title">No se pudo completar el análisis</p>
       <p class="state-sub">{{ error }}</p>
     </div>
 
-    <!-- Estado de carga -->
     <div v-else-if="loading" class="state-box">
       <div class="loader-ring" aria-hidden="true"></div>
       <p class="state-title">Evaluando imagen de retina…</p>
-      <p class="state-sub">Calculando probabilidades por clase y preparando la vista de inspección.</p>
+      <p class="state-sub">Verificando calidad óptica, brillo, contraste y probabilidades por clase.</p>
     </div>
 
-    <!-- Estado inicial vacío -->
     <div v-else-if="!result" class="state-box">
       <div class="empty-icon" aria-hidden="true">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
@@ -56,7 +86,6 @@ function toPercent(value) {
       </p>
     </div>
 
-    <!-- Estado con resultados dinámicos -->
     <div v-else class="result-body">
       <div class="top-prediction">
         <div>
@@ -93,6 +122,24 @@ function toPercent(value) {
         </ul>
       </div>
 
+      <!-- Diagnóstico real de calidad de imagen -->
+      <div v-if="result.image_quality" class="quality-box" :class="{ 'is-warning': !qualityOk }">
+        <div class="quality-head">
+          <span class="meta-label" style="margin: 0;">Calidad de la imagen</span>
+          <span class="quality-pill" :class="{ 'is-warning': !qualityOk }">
+            {{ qualityOk ? 'Óptima' : 'Revisar captura' }}
+          </span>
+        </div>
+        <div class="quality-metrics mono">
+          <span>{{ result.image_quality.width }}×{{ result.image_quality.height }} px</span>
+          <span>Brillo {{ result.image_quality.brightness }}</span>
+          <span>Contraste {{ result.image_quality.contrast }}</span>
+        </div>
+        <p v-if="result.image_quality.notes?.length" class="quality-note">
+          {{ result.image_quality.notes[0] }}
+        </p>
+      </div>
+
       <GradCamViewer
         v-if="previewUrl"
         :original-url="previewUrl"
@@ -102,12 +149,25 @@ function toPercent(value) {
       <div class="result-meta mono">
         <span>Modelo: {{ result.model_version }}</span>
         <span>Latencia: {{ result.inference_ms }} ms</span>
+        <span v-if="result.request_id">ID: {{ result.request_id }}</span>
       </div>
     </div>
   </section>
 </template>
 
 <style scoped>
+.header-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.report-btn {
+  height: 30px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+
 .state-box {
   min-height: 310px;
   border-radius: var(--radius-md);
@@ -269,6 +329,56 @@ function toPercent(value) {
   box-shadow: 0 0 12px rgba(66, 133, 244, 0.55);
 }
 
+.quality-box {
+  margin-top: 18px;
+  padding: 13px 15px;
+  border-radius: var(--radius-sm);
+  background: rgba(52, 168, 83, 0.08);
+  border: 1px solid rgba(52, 168, 83, 0.28);
+}
+
+.quality-box.is-warning {
+  background: var(--warning-bg);
+  border-color: var(--warning-border);
+}
+
+.quality-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.quality-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  background: rgba(52, 168, 83, 0.2);
+  color: #81c995;
+}
+
+.quality-pill.is-warning {
+  background: rgba(249, 171, 0, 0.2);
+  color: #fdd663;
+}
+
+.quality-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: 11.5px;
+  color: var(--ink);
+}
+
+.quality-note {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--ink-secondary);
+  line-height: 1.45;
+}
+
 .result-meta {
   margin-top: 16px;
   padding-top: 12px;
@@ -276,7 +386,7 @@ function toPercent(value) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   font-size: 11.5px;
   color: var(--ink-muted);
   flex-wrap: wrap;

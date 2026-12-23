@@ -1,6 +1,6 @@
 import logging
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
 
 from app.core.config import Settings, get_settings
 from app.dependencies import get_inference_service
@@ -23,6 +23,7 @@ router = APIRouter(tags=["Predicción"])
     summary="Analizar imagen de fondo de ojo",
 )
 async def predict_retinopathy(
+    request: Request,
     file: UploadFile = File(..., description="Imagen de fondo de ojo (JPG, PNG o WEBP)"),
     settings: Settings = Depends(get_settings),
     service: RetinaInferenceService = Depends(get_inference_service),
@@ -48,12 +49,19 @@ async def predict_retinopathy(
             detail=str(exc),
         ) from exc
 
-    result = service.analyze(image=image, filename=file.filename or "upload.jpg")
+    request_id = getattr(request.state, "request_id", None)
+    result = service.analyze(
+        image=image,
+        filename=file.filename or "upload.jpg",
+        request_id=request_id,
+    )
     logger.info(
-        "Predicción completada | file=%s | top=%s (%.3f) | latency=%dms",
+        "Predicción completada | id=%s | file=%s | top=%s (%.3f) | quality=%s | latency=%dms",
+        request_id,
         file.filename,
         result.top_prediction.label,
         result.top_prediction.confidence,
+        result.image_quality.status if result.image_quality else "n/a",
         result.inference_ms,
     )
     return result
